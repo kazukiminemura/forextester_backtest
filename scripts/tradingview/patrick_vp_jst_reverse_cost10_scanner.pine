@@ -1,5 +1,5 @@
 //@version=6
-indicator("研究用 Patrick K10 / 今日のBUY・SELL候補", overlay=true, dynamic_requests=true)
+indicator("研究用 Patrick K10 / 今日のBUY・SELL候補", overlay=true, max_lines_count=500, max_boxes_count=120, dynamic_requests=true)
 
 // K10 swap execution inside the selected VA, with 15-minute direction and pullback checks.
 // Headless M1 state lives in each requested symbol context. No drawings or arrays are returned.
@@ -46,10 +46,112 @@ string costMode = input.string("通常仮定", "費用シナリオ", options=["�
 float goldCostUnit = input.float(0.20, "XAUUSDの滑り・保有費用単位（USD）", minval=0.01, step=0.01)
 float goldSpreadUsd = input.float(0.376, "XAUUSDの通常スプレッド（USD）", minval=0.001, step=0.001, tooltip="初期値はForex TesterのXAUUSD設定。厳しめは2倍。")
 int tableTextSize = input.int(15, "一覧の文字サイズ", minval=11, maxval=22, group="表示")
+bool showSweeps = input.bool(true, "Sweepsライン・帯を表示", group="Sweeps", tooltip="チャート時間足のスイングを使用。原版と同様、未確定足では暫定表示され、終値の変化に伴い消えることがあります。")
+int sweepLength = input.int(5, "Swings", minval=1, maxval=2000, group="Sweeps")
+string sweepMode = input.string("Only Wicks", "Options", options=["Only Wicks", "Only Outbreaks & Retest", "Wicks + Outbreaks & Retest"], group="Sweeps")
+color sweepBull = input.color(#089981, "Bull", inline="sweepBull", group="Sweeps")
+color sweepBullLevel = input.color(#08998180, "", inline="sweepBull", group="Sweeps", tooltip="左はヒゲと短い点線、右はスイングの水準線の色です。")
+color sweepBear = input.color(#f23645, "Bear", inline="sweepBear", group="Sweeps")
+color sweepBearLevel = input.color(#f2364580, "", inline="sweepBear", group="Sweeps", tooltip="左はヒゲと短い点線、右はスイングの水準線の色です。")
+int keepSweeps = input.int(80, "保持するSweepsの件数", minval=1, maxval=120, group="Sweeps", tooltip="1件につき線3本と帯1個を保持します。最大120件。古いものから削除します。")
+bool extendSweeps = input.bool(true, "Extend", group="Sweep Area")
+int sweepMaxBars = input.int(300, "Max Bars", minval=1, maxval=5000, group="Sweep Area")
+color sweepBullArea = input.color(#08998141, "Bull", group="Sweep Area")
+color sweepBearArea = input.color(#f2364541, "Bear", group="Sweep Area")
 int beginTime = input.time(timestamp("01 Jan 2017 00:00 +0000"), "仮想ENTRY開始 UTC")
 int endTime = input.time(timestamp("01 Jan 2099 00:00 +0000"), "仮想ENTRY終了 UTC")
 if barstate.isfirst and not (timeframe.isminutes and (timeframe.multiplier == 1 or timeframe.multiplier == 15))
     runtime.error("1分足または15分足で表示してください。判定には各通貨の確定1分足を使います。")
+
+int sweepHistoryLimit = keepSweeps
+
+max_bars_back(time, 2002)
+
+// Sweep visuals independently implement Liquidity Sweeps [LuxAlgo].
+// Original author LuxAlgo. CC BY-NC-SA 4.0.
+// https://www.tradingview.com/script/JRqryeJ5-Liquidity-Sweeps-LuxAlgo/
+// https://www.luxalgo.com/library/indicator/liquidity-sweeps/
+// Each event owns its three lines and area until the bounded history removes it.
+// As in the original, realtime drawings are provisional and use Pine rollback.
+type SweepPivot
+    float price
+    int originBar
+    bool broken = false
+    bool wickTaken = false
+
+type SweepDrawing
+    line level
+    line marker
+    line wick
+    box area
+    bool bullish
+    bool stopped = false
+
+var array<SweepDrawing> sweepDrawings = array.new<SweepDrawing>()
+
+f_addSweep(SweepPivot pivot, bool bullish, bool retest) =>
+    if array.size(sweepDrawings) >= sweepHistoryLimit
+        SweepDrawing oldest = array.shift(sweepDrawings)
+        line.delete(oldest.level)
+        line.delete(oldest.marker)
+        line.delete(oldest.wick)
+        box.delete(oldest.area)
+    color ink = bullish ? sweepBull : sweepBear
+    color levelInk = bullish ? sweepBullLevel : sweepBearLevel
+    float top = bullish ? pivot.price : high
+    float bottom = bullish ? low : pivot.price
+    float markerPrice = bullish ? high : low
+    line level = line.new(pivot.originBar, pivot.price, bar_index, pivot.price,
+         color=levelInk, style=retest ? line.style_dashed : line.style_dotted)
+    line marker = line.new(bar_index, markerPrice, bar_index + 3, markerPrice,
+         color=ink, style=line.style_dotted)
+    line wick = line.new(bar_index, top, bar_index, bottom, color=ink, width=3)
+    box area = box.new(bar_index - 1, top, bar_index + 1, bottom,
+         border_color=na, bgcolor=bullish ? sweepBullArea : sweepBearArea)
+    array.push(sweepDrawings, SweepDrawing.new(level, marker, wick, area, bullish))
+
+f_drawSweeps(bool highSide, float confirmedPivot) =>
+    // The two call sites keep separate high- and low-pivot states.
+    var array<SweepPivot> pivots = array.new<SweepPivot>()
+    if not na(confirmedPivot)
+        array.unshift(pivots, SweepPivot.new(confirmedPivot, bar_index - sweepLength))
+    if array.size(pivots) > 0
+        for i = array.size(pivots) - 1 to 0
+            SweepPivot pivot = array.get(pivots, i)
+            bool finished = false
+            if not pivot.broken
+                bool breakout = highSide ? close > pivot.price : close < pivot.price
+                if breakout
+                    if sweepMode == "Only Wicks"
+                        finished := true
+                    else
+                        pivot.broken := true
+                bool wickSweep = highSide ? high > pivot.price and close < pivot.price : low < pivot.price and close > pivot.price
+                if sweepMode != "Only Outbreaks & Retest" and not pivot.wickTaken and wickSweep
+                    f_addSweep(pivot, not highSide, false)
+                    pivot.wickTaken := true
+            else
+                bool reclaimed = highSide ? close < pivot.price : close > pivot.price
+                bool retested = highSide ? low < pivot.price and close > pivot.price : high > pivot.price and close < pivot.price
+                if retested
+                    f_addSweep(pivot, highSide, true)
+                finished := reclaimed or retested
+            // A wick alone leaves the pivot eligible for a later breakout/retest.
+            if finished or bar_index - pivot.originBar > 2000
+                array.remove(pivots, i)
+    true
+
+float sweepHigh = ta.pivothigh(high, sweepLength, sweepLength)
+float sweepLow = ta.pivotlow(low, sweepLength, sweepLength)
+if showSweeps
+    f_drawSweeps(true, sweepHigh)
+    f_drawSweeps(false, sweepLow)
+    if extendSweeps
+        for drawing in sweepDrawings
+            if not drawing.stopped and bar_index - box.get_left(drawing.area) - 1 <= sweepMaxBars
+                box.set_right(drawing.area, bar_index)
+                drawing.stopped := drawing.bullish ? close < box.get_bottom(drawing.area) : close > box.get_top(drawing.area)
+
 
 type H4Bar
     int start
