@@ -1,5 +1,7 @@
 """Local browser interface for Forex Tester backtests."""
 import argparse
+from functools import partial
+from importlib import import_module
 import json
 import sys
 import webbrowser
@@ -11,14 +13,18 @@ from plotly.offline import get_plotlyjs
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
+sys.path.insert(0, str(HERE))
 
 from forextester_backtest.data import HistoryRepository  # noqa: E402
 from forextester_backtest.lab import catalog, run  # noqa: E402
+
+REPLAYS = {"patrick": "lab_patrick", "patrick_quality": "lab_patrick", "yosuga": "lab_yosuga"}
 
 
 def handler_for(repo, port):
     assets = {
         "/": ("text/html", (HERE / "backtest_lab.html").read_bytes()),
+        "/market.js": ("text/javascript", (HERE / "market.js").read_bytes()),
         "/lab.js": ("text/javascript", (HERE / "backtest_lab.js").read_bytes()),
         "/plotly.js": ("text/javascript", get_plotlyjs().encode()),
     }
@@ -47,9 +53,10 @@ def handler_for(repo, port):
                 return self.send_error(403)
             if self.path == "/catalog":
                 return self.reply(200, instruments)
-            if self.path not in assets:
+            path = self.path.partition("?")[0]
+            if path not in assets:
                 return self.send_error(404)
-            mime, body = assets[self.path]
+            mime, body = assets[path]
             self.reply(200, body, mime)
 
         def do_POST(self):
@@ -69,8 +76,17 @@ def handler_for(repo, port):
                 } or not all(isinstance(v, str) for v in params.values())):
                     raise ValueError("入力項目が不正です")
                 with lock:
-                    result = run(repo, **params)
+                    module = REPLAYS.get(params["strategy"])
+                    replay = import_module(module).run if module else None
+                    comparison = {}
+                    if params["strategy"] == "patrick_quality":
+                        replay = partial(replay, comparison=comparison)
+                    result = run(repo, replay=replay, **params)
+                    if comparison:
+                        result["original"] = comparison
                 self.reply(200, result)
+            except ImportError:
+                self.reply(500, {"error": '追加戦略の依存を確認してください。python -m pip install -e ".[lab]"'})
             except (ValueError, KeyError, OverflowError) as exc:
                 self.reply(400, {"error": str(exc)})
             except OSError:

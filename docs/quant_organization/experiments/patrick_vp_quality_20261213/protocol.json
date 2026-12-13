@@ -1,0 +1,67 @@
+{
+  "experiment_id": "patrick_vp_quality_20261213",
+  "status": "SPEC_FROZEN",
+  "hypothesis": "構造目標が遠すぎる取引と費用負担が重い取引を見送ると勝率が上がる。利幅縮小に伴う平均損益とPFの悪化を別に判定する。",
+  "baseline": "Patrick VP H4_7D normal, no BE, Lab costs and period boundary",
+  "history_directory": "C:\\ForexTester6\\data\\History",
+  "data_manifest": "agent_runs/patrick_vp_quality_20261213/manifest.json",
+  "symbols": [
+    "AUDJPY",
+    "AUDUSD",
+    "CHFJPY",
+    "EURCHF",
+    "EURGBP",
+    "EURJPY",
+    "EURUSD",
+    "GBPCHF",
+    "GBPJPY",
+    "GBPUSD",
+    "NZDJPY",
+    "NZDUSD",
+    "USDCAD",
+    "USDCHF",
+    "USDJPY"
+  ],
+  "entry_timeframe": "M1 saved clock assumed UTC, JST08:00 decision 08:15 open",
+  "higher_timeframe_rules": "lab_patrick unchanged H4 and VAH/VAL from prior two completed weeks; missing profiles skipped; warmup 2009-10-01",
+  "entry_rules": "same selection, require (spread + 2 slips + 3 carry days) <= 10% of actual SL distance at 08:15, then mode gate. No alternate setup that day. Recompute position state.",
+  "exit_rules": {
+    "full_exit": true,
+    "target": "unchanged structural TP, SL, Friday or 72h deadline, gaps and SL first. Period starts flat, exclude pending/open at end"
+  },
+  "periods": {
+    "training": [
+      2017,
+      2019
+    ],
+    "validation": [
+      2020,
+      2022
+    ],
+    "final_confirmation": [
+      2023,
+      2025
+    ]
+  },
+  "final_period_prior_exposure": "historically seen, no pristine OOS claim",
+  "candidate_budget": 6,
+  "search_space": [
+    "0.5<=TP/SL<=1",
+    "0.75<=TP/SL<=1.5",
+    "1 + direction agrees with 08:00 to 08:15 bid change",
+    "1 + actual entry inside selected VA inclusive",
+    "1 + UTC prior week VA midpoint shifted in entry direction vs two weeks ago",
+    "1 + opposite bid change from exactly 24 hours earlier (skip missing)"
+  ],
+  "cost_and_fill_model": "Bid; spread/slip per side/carry per day in pips: normal 1/0.1/0.2, stress 2/0.2/1. No commission. M1 gaps unfilled.",
+  "position_sizing_and_currency": "Lab fixed lots, pooled costed pips, also net R per risk incl costs. No compounding or cross-currency equity aggregation.",
+  "acceptance_gates": {
+    "selection": "Training normal: +5 percentage points vs baseline, >=600 trades and >=10 of 15 pairs improved; rank first by both PF and mean pips nonworse, then PF, mean pips, rate, lowest mode. Lock one. No selection => stop.",
+    "replication": "Evaluate locked mode only vs baseline in both later blocks for rate. Same normal win gates in each for research display. Stress is a robustness check.",
+    "profitability": "Separate deployment screen each block normal PF>=1.05, mean pips>0, PF_R>=1, >=8 pairs positive, worst single pair cumulative realized R drawdown <= baseline, stress PF>=1. Failure => research only."
+  },
+  "cross_symbol_rule": "net pips>0/all closed, pool trades, report breadth and counts; 15 Lab pairs with full history, EURCAD unavailable",
+  "code_identifier": "scripts/study_vp_quality.py, scripts/patrick_vp_quality.py, SHA in manifest",
+  "frozen_at": "2026-12-13T16:26:35.062113+09:00",
+  "live_trading_authorized": false
+}

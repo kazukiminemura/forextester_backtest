@@ -9,14 +9,14 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Callable
-from datetime import datetime, time
+from datetime import date, datetime, time
 from itertools import islice
 import math
 import re
 
-from .data import HistoryRepository
+from .data import HistoryRepository, parse_timeframe
 from .engine import BacktestEngine
-from .models import Bar
+from .models import Bar, InstrumentMetadata
 from .strategies import SmaCrossoverStrategy, Strategy
 
 
@@ -143,6 +143,48 @@ def _require_finite(payload: dict[str, object]) -> None:
             )
 
 
+Replay = Callable[[HistoryRepository, str, date, date], list[dict]]
+
+
+def _replay_result(trades: list[dict], bars: list[Bar], timeframe: str,
+                   meta: InstrumentMetadata, lots: float, capital: float) -> dict:
+    """Size already costed M1 fills at fixed lots, independent of chart resolution."""
+    duration = parse_timeframe(timeframe)
+    indices = {bar.time: i for i, bar in enumerate(bars)}
+    pip = 0.01 if meta.pnl_currency == "JPY" else 0.0001
+    balance = peak = capital
+    drawdown = drawdown_pct = 0.0
+    gains, losses = [], []
+    for trade in trades:
+        for event in ("entry", "exit"):
+            stamp = datetime.fromisoformat(trade[event + "_time"])
+            bucket = stamp - (stamp - datetime.min) % duration
+            if bucket not in indices:
+                raise ValueError(f"約定に対応する表示足がありません: {stamp}")
+            trade[event + "_bar"] = indices[bucket]
+        pnl = trade["net_pips"] * pip * lots * meta.lot_size
+        trade.update(lots=lots, net_pnl=pnl)
+        if pnl > 0:
+            gains.append(pnl)
+        elif pnl < 0:
+            losses.append(pnl)
+        balance += pnl
+        peak = max(peak, balance)
+        drawdown = max(drawdown, peak - balance)
+        drawdown_pct = max(drawdown_pct, (peak - balance) / peak * 100)
+    return dict(
+        symbol=meta.symbol, pnl_currency=meta.pnl_currency, bars=len(bars),
+        start=str(bars[0].time), end=str(bars[-1].time), trades=trades,
+        initial_capital=capital, final_equity=balance, net_profit=balance - capital,
+        return_pct=(balance - capital) / capital * 100,
+        max_drawdown=drawdown, max_drawdown_pct=drawdown_pct, realized_only=True,
+        trade_count=len(trades), winning_trades=len(gains), losing_trades=len(losses),
+        win_rate_pct=100 * len(gains) / len(trades) if trades else 0,
+        gross_profit=sum(gains), gross_loss=sum(losses),
+        profit_factor=sum(gains) / abs(sum(losses)) if losses else None,
+    )
+
+
 def run(
     repo: HistoryRepository,
     *,
@@ -155,14 +197,14 @@ def run(
     fast: str,
     slow: str,
     strategy: str,
+    replay: Replay | None = None,
 ) -> dict[str, object]:
     """Execute one bounded run. Dates use the unchanged history time basis.
 
     Both selected dates are inclusive. Capital and PnL use the instrument's
-    quote currency, with the saved spread and per-side commission. Slippage,
-    swap, margin calls and account currency conversion are not modelled.
+    quote currency. M1 replays supply their own costed fills.
     """
-    if strategy not in STRATEGIES:
+    if replay is None and strategy not in STRATEGIES:
         raise ValueError("未登録の戦略です")
     if timeframe not in TIMEFRAMES:
         raise ValueError("時間足は 5m / 15m / 1h / 4h / 1d から選んでください")
@@ -179,10 +221,11 @@ def run(
         raise ValueError("1回の実行期間は3年以内にしてください")
     lot_count = _positive(lots, "ロット数")
     initial_capital = _positive(capital, "初期資金")
-    fast_period = _period(fast, "短期期間")
-    slow_period = _period(slow, "長期期間")
-    if fast_period >= slow_period:
-        raise ValueError("短期期間は長期期間より小さくしてください")
+    if replay is None:
+        fast_period = _period(fast, "短期期間")
+        slow_period = _period(slow, "長期期間")
+        if fast_period >= slow_period:
+            raise ValueError("短期期間は長期期間より小さくしてください")
     try:
         summary = repo.summary(symbol)
         metadata = repo.metadata(symbol)
@@ -204,7 +247,7 @@ def run(
         raise ValueError("指定期間に価格データがありません")
     if len(candles) > MAX_BARS:
         raise ValueError("足数が10万本を超えます。期間を短くしてください")
-    if len(candles) < slow_period + 2:
+    if replay is None and len(candles) < slow_period + 2:
         raise ValueError("戦略の準備期間と約定に必要な足数が不足しています")
     if not math.isfinite(lot_count * metadata.lot_size):
         raise ValueError("ロット数が大きすぎます")
@@ -214,9 +257,14 @@ def run(
                 or max(bar.open, bar.close) > bar.high
                 or (i and bar.time <= candles[i - 1].time)):
             raise ValueError(f"集約足の時刻または価格が不正です: {bar.time}")
-    model = STRATEGIES[strategy](fast_period, slow_period)
-    result = BacktestEngine(metadata, lot_count, initial_capital).run(candles, model)
-    payload = result.as_dict(include_trades=True)
+    if replay is None:
+        model = STRATEGIES[strategy](fast_period, slow_period)
+        result = BacktestEngine(metadata, lot_count, initial_capital).run(candles, model)
+        payload = result.as_dict(include_trades=True)
+        payload.update(spread=metadata.spread_price, commission=metadata.commission_per_lot)
+    else:
+        trades = replay(repo, metadata.symbol, start_time.date(), end_time.date())
+        payload = _replay_result(trades, candles, timeframe, metadata, lot_count, initial_capital)
     payload.update({
         "candles": [
             [bar.time.strftime("%Y-%m-%d %H:%M"),
@@ -224,8 +272,6 @@ def run(
             for bar in candles
         ],
         "decimals": metadata.decimals,
-        "spread": metadata.spread_price,
-        "commission": metadata.commission_per_lot,
     })
     _require_finite(payload)
     return payload

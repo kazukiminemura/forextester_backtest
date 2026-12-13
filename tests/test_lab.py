@@ -63,3 +63,29 @@ class BacktestLabTests(unittest.TestCase):
         ]:
             with self.subTest(**override), self.assertRaises(ValueError):
                 self.execute(**override)
+
+    def test_minute_replay_keeps_prices_and_maps_to_display_bars(self):
+        def replay(repo, symbol, start, end):
+            self.assertIs(repo, self.repo)
+            self.assertEqual(symbol, "EURUSD")
+            self.assertEqual(start, end)
+            return [dict(
+                entry_time="2025-01-01 19:15:00", exit_time="2025-01-01 20:59:00",
+                direction="long", entry_price=1.2, exit_price=1.201,
+                initial_stop=1.199, first_target=1.201, net_pips=8.75, reason="TP",
+            )]
+
+        for timeframe, expected in [("1h", (1, 2)), ("4h", (0, 1)), ("1d", (0, 0))]:
+            result = self.execute(strategy="patrick", replay=replay, timeframe=timeframe,
+                                  fast="", slow="")
+            trade, = result["trades"]
+            self.assertEqual((trade["entry_bar"], trade["exit_bar"]), expected)
+            self.assertEqual(trade["exit_time"], "2025-01-01 20:59:00")
+            self.assertAlmostEqual(result["net_profit"], 8.75)
+            self.assertTrue(result["realized_only"])
+
+    def test_empty_replay(self):
+        result = self.execute(strategy="yosuga", replay=lambda *_: [])
+        self.assertEqual(result["trade_count"], 0)
+        self.assertEqual(result["net_profit"], 0)
+        self.assertIsNone(result["profit_factor"])

@@ -13,7 +13,7 @@ authors = [{name = "forextester_backtest contributors"}]
 dependencies = []
 
 [project.optional-dependencies]
-lab = ["plotly>=6,<7"]
+lab = ["plotly>=6,<7", "numpy>=1.26", "numba>=0.60"]
 
 [project.scripts]
 forextester-backtest = "forextester_backtest.cli:main"

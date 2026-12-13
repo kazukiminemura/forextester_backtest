@@ -1,0 +1,52 @@
+{
+  "experiment_id": "lab_be_20261213",
+  "status": "SPEC_FROZEN",
+  "hypothesis": "建値移動で損失を小さくできるが、戻り後の利益を失い費用後の勝率が下がる可能性がある。",
+  "baseline": "Backtest Lab よすが式 H4順行H1戻り／Patrick VP H4_7D通常版、建値移動なし",
+  "history_directory": "C:\\ForexTester6\\data\\History",
+  "data_manifest": "agent_runs/lab_be_20261213/inputs.json",
+  "symbols": [
+    "AUDJPY",
+    "AUDUSD",
+    "CHFJPY",
+    "EURCHF",
+    "EURGBP",
+    "EURJPY",
+    "EURUSD",
+    "GBPCHF",
+    "GBPJPY",
+    "GBPUSD",
+    "NZDJPY",
+    "NZDUSD",
+    "USDCAD",
+    "USDCHF",
+    "USDJPY"
+  ],
+  "entry_timeframe": "H1 / JST08:15; M1 OHLC saved clock, Patrick assumes UTC, no gap fill",
+  "higher_timeframe_rules": "existing confirmed H4 and weekly VP",
+  "entry_rules": "Lab unchanged, start flat, one position per pair, subsequent entries re-evaluated",
+  "exit_rules": {
+    "full_exit": true,
+    "targets": "Yosuga 1R, Patrick structural and existing deadline",
+    "move": "0.5R primary / 0.75R sensitivity. R=abs(entry-initial SL); favorable exit quote extreme reached, effective next M1 at entry price. existing open gaps and SL before TP; no period-end liquidation"
+  },
+  "periods": {
+    "training": "none",
+    "validation": "2023-24",
+    "final_confirmation": "2025"
+  },
+  "final_period_prior_exposure": "seen; descriptive only; continuous 2023-25 grouped by entry year",
+  "candidate_budget": 2,
+  "search_space": [
+    0.5,
+    0.75
+  ],
+  "cost_and_fill_model": "Yosuga Bid minus saved spread once. Patrick 1pip spread, 0.1pip each side slip, carry 0.2pip/day; no additional commission.",
+  "position_sizing_and_currency": "net pips per trade, no compounding or FX conversion",
+  "acceptance_gates": "descriptive only. Win = net pips > 0 / all closed including flats. improvement if pooled rate increases in both periods. PF and mean pips secondary. No deployment or selection.",
+  "cross_symbol_rule": "pool trades, report breadth, no pair selection",
+  "code_identifier": "scripts/study_lab_be.py; scripts/study_patrick_be.py, hashes in inputs.json",
+  "frozen_at": "2026-12-13T15:57:51.062819+09:00",
+  "live_trading_authorized": false,
+  "exclusion": "EURCAD has zero M1 bars for 2023-25; excluded before runs"
+}

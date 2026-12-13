@@ -1,4 +1,4 @@
-/* global Plotly */
+/* global Plotly, MarketChart */
 "use strict";
 const el = id => document.getElementById(id);
 const form = el("settings"), f = form.elements;
@@ -7,7 +7,7 @@ const fmt = (x, digits=2) => x.toLocaleString("ja-JP", {minimumFractionDigits:di
 const signed = x => (x>0?"+":"")+fmt(x);
 const side = t => t.direction==="long"?"買い":"売り";
 const tone = x => x===0?"":x>0?"pos":"neg";
-let catalog, data, config, selected, indices;
+let catalog, data, config, selected;
 const price = value => value.toFixed(data.decimals);
 
 function instrument(reset=false) {
@@ -16,7 +16,7 @@ function instrument(reset=false) {
         input.min=item.start;
         input.max=item.end;
     }
-    if(reset || !f.start.value || f.start.value<item.start || f.end.value>item.end) {
+    if(reset || !f.start.value) {
         const year = Number(item.end.slice(0,4))-1;
         if(item.start<=year+"-01-01"){
             f.start.value=year+"-01-01";
@@ -31,14 +31,32 @@ function instrument(reset=false) {
     el("range").textContent=`履歴  ${item.start} 〜 ${item.end}`;
     el("cost").textContent=`固定スプレッド ${item.spread.toFixed(item.decimals)} ｜ 手数料 ${item.commission} ${item.currency} / lot（片道）`;
 }
+const replays={
+    patrick_quality:["通常版と同じTP・SL。JST 08:00〜08:15に順行し、利確幅が損切り幅の0.5〜1倍、想定費用が損切り幅の10%以下でエントリー。2009-10-01以降。","スプレッド1 pip、片道滑り0.1 pip、保有1日0.2 pip。"],
+    yosuga:["H4順行・H1ダウ転換後の戻りで仕掛け、RR 1:1で全決済。","保存スプレッドを損益から1回控除。"],
+    patrick:["直近7日間のH4形と週次VP。保存時刻をUTCと仮定し、JST 08:00判定、08:15約定。2009-10-01以降。","スプレッド1 pip、片道滑り0.1 pip、保有1日0.2 pip。"]
+};
 function rules(){
+    const replay=replays[f.strategy.value];
+    el("periods").hidden=!!replay;
+    el("standardNote").hidden=!!replay;
+    el("replayNote").hidden=!replay;
+    instrument();
+    for(const input of [f.fast,f.slow]){
+        input.type=replay?"hidden":"number";
+    }
+    if(replay){
+        el("rule").textContent=replay[0]+" 時間足は表示専用。期間内に決済した取引のみ。";
+        el("cost").textContent=replay[1]+" 固定ロット・決済ベースのDD。";
+        return;
+    }
     const sma=f.strategy.value==="sma";
     el("fast").textContent=sma?"短期":"決済期間";
     el("slow").textContent=sma?"長期":"新規期間";
     el("rule").textContent=(sma?"短期SMAが長期を上回ると買い、下回ると売り。":"終値が過去の高安を抜けると仕掛け、短期の逆側を抜けると決済。")+" 固定TP・SLなし。";
 }
 function chart(id,traces,options={}){
-    const axis={gridcolor:"#edf1f6",zerolinecolor:"#b9c5d5",fixedrange:id!=="price",nticks:5};
+    const axis={gridcolor:"#edf1f6",zerolinecolor:"#b9c5d5",fixedrange:true,nticks:5};
     return Plotly.react(id,traces,{
         margin:{t:12,r:14,b:32,l:10},showlegend:false,
         font:{family:"Segoe UI, sans-serif",size:11,color:"#61728a"},
@@ -56,7 +74,7 @@ function performance(){
         y.push(y.at(-1)+t.net_pnl);
         months[t.exit_time.slice(0,7)]+=t.net_pnl;
     }
-    x.push(data.end);
+    x.push(data.end>x.at(-1)?data.end:x.at(-1));
     y.push(y.at(-1));
     const values=Object.values(months);
     return Promise.all([
@@ -67,82 +85,85 @@ function performance(){
             hovertemplate:"%{x}<br>%{y:,.2f}<extra></extra>"}],{x:{type:"category",dtick:Math.ceil(values.length/6)}})
     ]);
 }
-function drawPrice(all){
-    const t=data.trades[selected], bars=data.candles;
-    const index=time=>indices.get(time.slice(0,16));
-    const start=all?0:Math.max(0,index(t.entry_time)-35);
-    const end=all?bars.length:Math.min(bars.length,index(t.exit_time)+36);
-    const view=bars.slice(start,end), times=view.map(b=>b[0]);
-    const traces=[],labels=[];
-    const step=Math.max(1,Math.ceil(view.length/6));
-    const ticks=times.map((_,i)=>i).filter(i=>i%step===0);
-    if(view.length<=600){
-        const color=c=>({line:{color:c,width:1},fillcolor:c});
-        traces.push({type:"candlestick",x:times.map((_,i)=>i),open:view.map(b=>b[1]),high:view.map(b=>b[2]),
-            low:view.map(b=>b[3]),close:view.map(b=>b[4]),text:times,name:"Bid",increasing:color(up),decreasing:color(down)});
-    }else{
-        traces.push({type:"scatter",mode:"lines",y:view.map(b=>b[4]),text:times,line:{width:1.3,color:blue},
-            hovertemplate:"%{text}<br>終値 %{y}<extra></extra>"});
-    }
-    const trades=all?data.trades:[t];
-    for(const key of ["entry","exit"]){
-        const entry=key==="entry";
-        const label=a=>entry?side(a):"決済";
-        const color=a=>entry?(a.direction==="long"?up:down):"#263852";
-        const xs=trades.map(a=>index(a[key+"_time"])-start);
-        const ys=trades.map(a=>a[key+"_price"]);
-        traces.push({type:"scatter",mode:"markers",x:xs,y:ys,text:trades.map(a=>label(a)+" "+a[key+"_time"]),
-            marker:{size:all?7:13,color:trades.map(color),line:{width:1,color:"white"},
-                symbol:trades.map(a=>entry?(a.direction==="long"?"triangle-up":"triangle-down"):"diamond")},
-            hovertemplate:"%{text}<br>%{y}<extra></extra>"});
-        if(!all) labels.push({x:xs[0],y:ys[0],text:label(t)+" "+price(ys[0]),bgcolor:color(t),borderpad:4,
-            font:{color:"white",size:12},arrowcolor:color(t),ax:entry?-26:26,ay:entry?34:-34});
-    }
-    el("focus").classList.toggle("active",!all);
-    el("all").classList.toggle("active",all);
-    el("focus").disabled=!t;
-    el("prev").disabled=selected<=0;
-    el("next").disabled=selected>=data.trade_count-1;
-    el("detail").textContent=(all?`全期間 ・ ${fmt(data.bars,0)}本 ・ ${data.trade_count}件`:
-        `#${selected+1}　${side(t)} ${price(t.entry_price)} → 決済 ${price(t.exit_price)}　損益 ${signed(t.net_pnl)} ${data.pnl_currency}`)
-        +(view.length>600?"　終値ライン（600本超）":"　ローソク足");
-    return chart("price",traces,{labels,x:{rangeslider:{visible:false},tickvals:ticks,
-        ticktext:ticks.map(i=>times[i].slice(5,end-start>600?10:16).replace(" ","<br>"))},
-        y:{tickformat:"."+data.decimals+"f"}});
-}
+const market=new MarketChart(el("price"),selectTrade,([time,o,h,l,c])=>{
+    el("ohlc").innerHTML=`${time}　<span class="${tone(c-o)}">始 ${price(o)}　高 ${price(h)}　安 ${price(l)}　終 ${price(c)}</span>`;
+});
 function selectTrade(i){
     selected=i;
-    const body=el("rows");
-    body.querySelector(".selected")?.classList.remove("selected");
-    const row=body.rows[data.trade_count-i-1];
+    const t=data.trades[i];
+    el("rows").querySelector(".selected")?.classList.remove("selected");
+    const row=el("rows").children[data.trade_count-i-1];
     if(row){
         row.classList.add("selected");
         const pane=el("records");
-        pane.scrollTop=row.getBoundingClientRect().top-pane.getBoundingClientRect().top+pane.scrollTop-42;
+        pane.scrollTop+=row.getBoundingClientRect().top-pane.getBoundingClientRect().top-(pane.clientHeight-row.clientHeight)/2;
     }
-    el("focus").textContent=row?`取引 #${i+1}`:"取引なし";
-    return drawPrice(!row);
+    el("focus").textContent=t?`取引 #${i+1}`:"取引なし";
+    el("focus").disabled=!t;
+    el("prev").disabled=i<=0;
+    el("next").disabled=i>=data.trade_count-1;
+    el("detail").innerHTML=t?`<b>#${i+1}　${side(t)}</b><span>Entry　${t.entry_time.slice(0,16)}　<b>${price(t.entry_price)}</b></span>
+        <span>Exit　${t.exit_time.slice(0,16)}　<b>${price(t.exit_price)}</b></span>
+        <b class="${tone(t.net_pnl)}">${signed(t.net_pnl)} ${data.pnl_currency}</b>`:"この期間の取引はありません";
+    if(t && t.initial_stop!=null){
+        const levels=document.createElement("span");
+        levels.id="levels";
+        levels.textContent=`TP ${price(t.first_target)}　SL ${price(t.initial_stop)}　｜　${t.reason}　${signed(t.net_pips)} pips`;
+        el("detail").append(levels);
+        if(t.reward_risk!=null){
+            const check=document.createElement("span");
+            check.textContent=`直前15分 ${signed(t.bid_change_pips)} pips　利確幅 / 損切り幅 ${fmt(t.reward_risk)}　想定費用 / 損切り幅 ${fmt(t.estimated_cost_pct,1)}%`;
+            el("detail").append(check);
+        }
+    }
+    el("analysisToggle").hidden=!market.trades[i]?.levels.length;
+    updateAnalysis();
+    market.focus(i);
 }
+function updateAnalysis(){
+    const trade=data.trades[selected];
+    market.showAnalysis=el("showAnalysis").checked;
+    el("basis").textContent=!market.showAnalysis || !trade?"":trade.vp_week?
+        `VP対象週 ${trade.vp_week.slice(0,10)}〜　H4確定 ${trade.h4_confirmed.slice(5,16)}`:
+        trade.turn_confirmed?`H1転換確定 ${trade.turn_confirmed.slice(5,16)}　直近12本の${trade.direction==="long"?"安値":"高値"}がSLの基準`:"";
+}
+el("showAnalysis").onchange=()=>{
+    updateAnalysis();
+    market.draw();
+};
 function render(){
     const d=data;
     el("results").hidden=false;
-    el("title").textContent=`${d.symbol}　${config.frame}　${config.label} (${config.fast}, ${config.slow})`;
+    el("quick").value=config.strategy;
+    el("comparison").hidden=!d.original;
+    if(d.original){
+        const stats=(n,rate,pf)=>`${n}件　勝率 ${n?fmt(rate,1)+"%":"—"}　PF ${pf==null?"—":fmt(pf,3)}`;
+        el("comparison").innerHTML=`<span>通常版　${stats(d.original.count,d.original.rate,d.original.pf)}</span>
+            <span><b>15分確認　${stats(d.trade_count,d.win_rate_pct,d.profit_factor)}</b></span>
+            <small>研究用 · 2017〜25年の15ペア通算PFは0.970</small>`;
+    }
+    el("title").textContent=`${d.symbol}　${config.frame}　${config.label}`+(d.realized_only?"":` (${config.fast}, ${config.slow})`);
     el("subtitle").textContent=`${d.start.slice(0,16)} 〜 ${d.end.slice(0,16)}　｜　${fmt(d.bars,0)} 本　｜　${config.lots} lot　｜　初期資金 ${fmt(d.initial_capital)} ${d.pnl_currency}`;
     document.querySelectorAll(".currency").forEach(e=>e.textContent="決済ベース · "+d.pnl_currency);
     const metrics=[
         ["純損益 · "+d.pnl_currency,signed(d.net_profit),signed(d.return_pct)+"%",tone(d.net_profit)],
         ["勝率",d.trade_count?fmt(d.win_rate_pct,1)+"%":"—",`${d.winning_trades}勝 ${d.losing_trades}敗`],
         ["PF",d.profit_factor===null?"—":fmt(d.profit_factor),"総利益 / 総損失"],
-        ["最大DD",fmt(d.max_drawdown_pct)+"%","含み損益込み","neg"],
+        ["最大DD",fmt(d.max_drawdown_pct)+"%",d.realized_only?"決済ベース":"含み損益込み","neg"],
         ["取引数",fmt(d.trade_count,0),"決済済み"]
     ];
     el("metrics").innerHTML=metrics.map(([k,v,n,c])=>`<div><small>${k}</small><b class="${c||""}">${v}</b><small>${n}</small></div>`).join("");
-    indices=new Map(d.candles.map((b,i)=>[b[0],i]));
-    el("rows").innerHTML=d.trades.map((t,i)=>`<tr data-index="${i}"><td>${i+1}</td><td class="${t.direction==="long"?"pos":"neg"}">${side(t)}</td>
-        <td>${t.entry_time.slice(0,16)}</td><td>${price(t.entry_price)}</td><td>${t.exit_time.slice(0,16)}</td><td>${price(t.exit_price)}</td>
-        <td>${fmt(t.commission)}</td><td class="${tone(t.net_pnl)}">${signed(t.net_pnl)}</td></tr>`).reverse().join("");
+    el("count").textContent=d.trade_count+"件 · "+d.pnl_currency;
+    el("averages").innerHTML=config.strategy==="sma"?
+        `<span style="color:#2962ff">━ SMA ${config.fast}</span>　<span style="color:#c77700">━ SMA ${config.slow}</span>`:"";
+    el("rows").innerHTML=d.trades.map((t,i)=>`<button data-index="${i}">
+        <span class="row"><strong>#${i+1}　${side(t)}</strong><b class="${tone(t.net_pnl)}">${signed(t.net_pnl)}</b></span>
+        <small>${t.entry_time.slice(5,16)} → ${t.exit_time.slice(5,16)}</small>
+        <small>${price(t.entry_price)} → ${price(t.exit_price)}　${d.realized_only?signed(t.net_pips)+" pips":"手数料 "+fmt(t.commission)}</small></button>`).reverse().join("");
     el("csv").disabled=!d.trade_count;
-    return Promise.all([performance(),selectTrade(d.trade_count-1)]);
+    market.setData(d,config);
+    selectTrade(d.trade_count-1);
+    return performance();
 }
 function download(){
     const keys=Object.keys(data.trades[0]);
@@ -155,12 +176,16 @@ function download(){
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 function fail(err){
+    if(!el("options").open) el("options").showModal();
     el("error").textContent=err.message;
     el("status").textContent="実行できませんでした";
 }
 async function execute(event){
     event?.preventDefault();
     const params=Object.fromEntries(new FormData(form));
+    if(replays[params.strategy]) params.fast=params.slow="";
+    el("quick").disabled=true;
+    el("go").textContent="計算中…";
     el("error").textContent="";
     el("status").textContent="履歴を読み込み、計算中…";
     for(const input of form.elements) input.disabled=true;
@@ -170,29 +195,62 @@ async function execute(event){
         if(!response.ok) throw new Error(result.error);
         data=result;
         config={...params,label:f.strategy.selectedOptions[0].text,frame:f.timeframe.selectedOptions[0].text};
+        el("options").close();
         await render();
         el("notice").hidden=true;
         el("status").textContent=`●　ローカル履歴　${catalog.length} 通貨ペア`;
     }catch(e){fail(e);}
-    finally{for(const input of form.elements) input.disabled=false;}
+    finally{
+        for(const input of form.elements) input.disabled=false;
+        el("quick").disabled=false;
+        el("go").textContent="▶　バックテスト実行";
+        if(config) el("quick").value=config.strategy;
+    }
 }
 form.onsubmit=execute;
 form.oninput=()=>{el("notice").hidden=!data;};
-f.symbol.onchange=()=>instrument();
+f.symbol.onchange=rules;
 f.strategy.onchange=rules;
 el("csv").onclick=download;
 el("prev").onclick=()=>selectTrade(selected-1);
 el("next").onclick=()=>selectTrade(selected+1);
-el("all").onclick=()=>drawPrice(true);
-el("focus").onclick=()=>drawPrice(false);
+el("settingsButton").onclick=()=>el("options").showModal();
+el("close").onclick=()=>el("options").close();
+el("all").onclick=()=>market.all();
+el("plus").onclick=()=>market.zoom(0.7);
+el("minus").onclick=()=>market.zoom(1.4);
+el("expand").onclick=()=>{
+    if(document.fullscreenElement) document.exitFullscreen();
+    else el("results").requestFullscreen();
+};
+document.onfullscreenchange=()=>{el("expand").textContent=document.fullscreenElement?"全画面を終了":"全画面";};
+document.onkeydown=e=>{
+    if(!data || el("options").open) return;
+    if(e.key==="ArrowLeft" && selected>0) selectTrade(selected-1);
+    if(e.key==="ArrowRight" && selected<data.trade_count-1) selectTrade(selected+1);
+};
+el("focus").onclick=()=>market.focus(selected);
 el("rows").onclick=e=>{
-    const row=e.target.closest("tr");
-    if(row) selectTrade(Number(row.dataset.index));
+    const row=e.target.closest("button");
+    if(row){
+        selectTrade(Number(row.dataset.index));
+        el("toolbar").scrollIntoView({block:"nearest"});
+    }
 };
 async function init(){
     catalog=await (await fetch("/catalog")).json();
     for(const a of catalog) f.symbol.add(new Option(a.symbol,a.symbol));
     if(catalog.some(a=>a.symbol==="EURUSD")) f.symbol.value="EURUSD";
+    el("quick").innerHTML=f.strategy.innerHTML;
+    const requested=new URLSearchParams(window.location.search).get("strategy");
+    if(Object.hasOwn(replays,requested)) f.strategy.value=requested;
+    el("quick").onchange=()=>{
+        f.strategy.value=el("quick").value;
+        rules();
+        el("notice").hidden=false;
+        if(form.checkValidity()) execute();
+        else el("options").showModal();
+    };
     instrument(true);
     rules();
     await execute();
