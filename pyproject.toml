@@ -12,6 +12,9 @@ license = {text = "MPL-2.0"}
 authors = [{name = "forextester_backtest contributors"}]
 dependencies = []
 
+[project.optional-dependencies]
+lab = ["plotly>=6,<7"]
+
 [project.scripts]
 forextester-backtest = "forextester_backtest.cli:main"
 

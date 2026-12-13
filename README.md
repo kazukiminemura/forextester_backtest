@@ -1,5 +1,17 @@
 # Forex Tester History Backtester
 
+## ブラウザでバックテスト
+
+1. 初回はリポジトリ直下で `python -m pip install -e ".[lab]"` を実行します。
+2. `python scripts/backtest_lab.py` で [Backtest Lab](http://127.0.0.1:8765/) が開き、初期条件の検証が始まります。終了は Ctrl+C。別の履歴は `--history "D:\ForexTester\data\History"`、ポート変更は `--port 8766` を指定します。
+3. 通貨ペア、時間足、期間、戦略を変更し「バックテスト実行」を押します。取引履歴の行で売買位置を確認し、「取引CSV」で保存できます。画面を更新すると条件と結果は初期化されます。
+
+Forex Tester 6 のローカル履歴を読み取り専用で使用します。対象は USD・EUR・GBP・JPY・CHF・AUD・NZD・CAD 間の保存済みペアで、1回3年・10万本までです。時刻は履歴のまま、損益と初期資金は決済通貨建てです。通貨変更で決済通貨が変わると初期資金も既定値に戻ります。
+
+参考戦略は移動平均クロスとチャネルブレイクです。次足始値約定、期間末終値で全決済、固定スプレッドと設定手数料を反映します。固定TP・SL、スワップ、スリッページ、証拠金判定はありません。最大DDは各足終値での含み損益と最終決済を含み、累積・月別損益は決済ベースです。
+
+独自戦略は [Strategy](src/forextester_backtest/strategies.py) を継承し、確定足ごとに `on_bar` で目標ポジション（買い1・売り-1・手仕舞い0）を返します。[lab.py](src/forextester_backtest/lab.py) の `STRATEGIES` に短期・長期の2引数を受ける生成関数を登録し、[画面](scripts/backtest_lab.html) の選択肢と [rules()](scripts/backtest_lab.js) の説明を追加して再起動します。
+
 索引にはローカル保管・未コミットの研究ファイルも含まれます。`agent_runs/`の結果やCSVはGit管理対象外です。
 
 研究・検証結果・Pineの整理済み入口は[研究総合ガイド](docs/research_index.md)です。

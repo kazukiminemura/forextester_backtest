@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backtest Lab | Forex Tester</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f9;color:#17273d;font:14px/1.55 "Segoe UI","Yu Gothic UI",sans-serif;font-variant-numeric:tabular-nums}
+header,.row,.pair,.stats,.plots,.wrap{display:flex;align-items:center;gap:12px}
+header{background:#11233b;color:white;height:62px;padding:0 3vw;font:bold 20px "Segoe UI",sans-serif}
+header small{font:13px "Segoe UI",sans-serif;color:#bccbdf;border-left:1px solid #536076;padding-left:15px}
+#status{margin-left:auto;font:13px "Segoe UI",sans-serif;color:#aff2dc}
+.wrap{max-width:1650px;margin:24px auto;padding:0 3vw;align-items:flex-start;gap:22px}
+main,.pair>*,.plots>*,.stats>*{flex:1;min-width:0}
+aside,section,.stats{background:white;border:1px solid #dfe5ee;border-radius:12px;box-shadow:0 2px 4px #17273d04}
+aside{width:257px;padding:20px}
+h1,h2,p{margin:0}
+h1{font-size:24px;letter-spacing:.3px}
+h2{font-size:16px}
+.row{justify-content:space-between;flex-wrap:wrap}
+label{display:block;margin-top:13px;color:#50617a;font-size:13px;font-weight:600}
+input,select,button{background:white;font:inherit;color:#17273d;border:1px solid #ccd6e3;border-radius:7px;padding:8px;min-width:0}
+input,select{display:block;width:100%;margin-top:5px;height:38px}
+button,select,tbody tr{cursor:pointer}
+button:hover,tbody tr:hover{background:#f0f6fb}
+button:disabled{opacity:.5;cursor:default}
+#go{margin-top:20px;width:100%;background:#087e6c;color:white;font-weight:bold;border:none;padding:12px}
+#go:hover{background:#006657}
+small,p,summary{color:#61728a;font-size:12px}
+p{margin-top:7px}
+hr{border:0;border-top:1px solid #e6ecf2;margin:18px 0}
+.stats,section{margin-top:16px;padding:17px 19px}
+.stats{display:grid;grid-template-columns:1.3fr 1fr .9fr 1fr .75fr}
+.stats>div+div{border-left:1px solid #e2e7ed;padding-left:1.4vw}
+.stats b{display:block;font-size:clamp(18px,1.6vw,27px);line-height:1.45}
+.pos{color:#00806b}.neg,#error{color:#cc4156}
+.plots{align-items:stretch;gap:16px}
+.plots section:first-child{flex:1.6}
+.graph{height:224px}
+#price{height:296px}
+#detail{font-size:13px}
+#records{overflow:auto;max-height:330px;margin-top:12px}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:13px}
+th,td{padding:10px;border-bottom:1px solid #e8edf2}
+th{position:sticky;top:0;background:#f5f7fa;color:#53647d;font-weight:600}
+th:first-child,td:first-child{text-align:left}
+tr.selected{background:#e6f7f3}
+#mode button{padding:5px 10px;font-size:12px}
+button.active{color:#007361;background:#e5f6f1;border-color:#a7ded2}
+#notice,#error{margin:10px 0;font-weight:600}
+#notice{color:#8a5600}
+summary{cursor:pointer}
+@media(max-width:1080px){.plots{display:block}.stats{grid-template-columns:repeat(3,1fr)}.stats>div+div{border:none;padding:0}}
+@media(max-width:780px){.wrap{display:block;margin:12px auto}aside{width:100%;margin-bottom:18px}header small{display:none}.stats{grid-template-columns:1fr 1fr}section{padding:12px}h1{font-size:20px}.graph{height:195px}}
+</style>
+</head>
+<body>
+<header>
+<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#16b899"/><path stroke="white" stroke-width="2" d="M8 13v13m8-18v15m8-18v13"/><path stroke="white" stroke-width="4" d="M8 16v7m8-12v8m8-11v7"/></svg>
+Backtest Lab <small>Forex Tester 6</small><span id="status" role="status">履歴を確認中…</span>
+</header>
+<div class="wrap">
+<aside>
+<form id="settings">
+<h2>検証条件</h2>
+<div class="pair">
+<label style="flex:1.3">通貨ペア<select name="symbol" required></select></label>
+<label>時間足<select name="timeframe"><option value="5m">5分</option><option value="15m">15分</option><option value="1h" selected>1時間</option><option value="4h">4時間</option><option value="1d">日足</option></select></label>
+</div>
+<label>開始日<input type="date" name="start" required></label>
+<label>終了日（当日を含む）<input type="date" name="end" required></label>
+<p id="range"></p>
+<hr>
+<label>Python 戦略<select name="strategy"><option value="sma">移動平均クロス</option><option value="channel">チャネルブレイク</option></select></label>
+<div class="pair">
+<label><span id="fast">短期</span><input name="fast" type="number" value="20" min="1" required></label>
+<label><span id="slow">長期</span><input name="slow" type="number" value="50" min="2" required></label>
+</div>
+<p id="rule"></p>
+<div class="pair">
+<label style="flex:1.5">初期資金 <span id="unit"></span><input name="capital" type="number" value="10000" min="0.01" step="any" required></label>
+<label>ロット<input name="lots" type="number" value="0.1" min="0.001" step="any" required></label>
+</div>
+<button id="go" disabled>▶　バックテスト実行</button>
+<p id="cost"></p>
+</form>
+<hr>
+<details><summary>データと約定の前提</summary>
+<p>Bars.dat の保存時刻で表示。1分足を集約し、欠損は補完しません。部分足を含みます。期間は最大3年・10万本まで。</p>
+<p>期間内で指標を計算し、確定後の次足始値で約定。最終足は終値で決済。時刻は足の開始時刻です。買値に固定スプレッドを加算。スリッページ・スワップ・証拠金制限・通貨換算は含みません。</p></details>
+</aside>
+<main>
+<div id="error" role="alert"></div>
+<div id="notice" hidden>条件が変更されました。下の結果は前回実行時のものです。</div>
+<div id="results" hidden>
+<div class="row"><div><h1 id="title"></h1><small id="subtitle"></small></div><button id="csv">↓　取引CSV</button></div>
+<div class="stats" id="metrics"></div>
+<div class="plots">
+<section><div class="row"><h2>累積損益</h2><small class="currency"></small></div><div class="graph" id="curve"></div></section>
+<section><div class="row"><h2>月別損益</h2><small class="currency"></small></div><div class="graph" id="months"></div></section>
+</div>
+<section>
+<div class="row"><h2>売買チャート</h2><div id="mode"><button id="prev" aria-label="前の取引">◀</button> <button id="focus">取引に移動</button> <button id="next" aria-label="次の取引">▶</button> <button id="all">全期間</button></div></div>
+<p id="detail"></p><div id="price"></div>
+<small>▲ 買い　▼ 売り　◆ 決済　｜　ドラッグで拡大・ダブルクリックで戻る</small>
+</section>
+<section><div class="row"><h2>取引履歴</h2><small>行を選択するとチャートに表示</small></div>
+<div id="records"><table><thead><tr><th>No.</th><th>方向</th><th>エントリー日時</th><th>価格</th><th>決済日時</th><th>価格</th><th>手数料</th><th>純損益</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+</div>
+</main>
+</div>
+<script src="/plotly.js"></script>
+<script src="/lab.js"></script>
+</body>
+</html>
