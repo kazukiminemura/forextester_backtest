@@ -1,3 +1,5 @@
+2026-12-19 [JPY 09:55 SELL 時間決済撤廃](experiments/jpy_no_time_20261219/tick_report.md) 既存3,167件をティックで再計算。9件が日付越え。[1分足検証](experiments/jpy_no_time_20261219/validation.md)も実施。TradingViewでEURJPY 15分足への更新を確認。旧版比較の再現には bb95056 を使用。
+
 2026-12-19 [Pineリファクタリング前後比較](experiments/refactor_parity_20261219/validation.md) 保存FT履歴上の差分0件。JPY埋め込み3,167件、別途M1再生4,556件、K10通常1,626約定・厳しめ637約定。TradingView全履歴の直接比較は未実施。
 
 2026-12-13 [Patrick VP 15分確認版](experiments/patrick_vp_quality_20261213/report.md)。2017〜25年の15ペアで勝率38.42%→55.87%、18,057件→2,547件。3期間で全ペア改善、費用後PF0.970。Backtest Labの研究比較用に追加、実運用不採用。

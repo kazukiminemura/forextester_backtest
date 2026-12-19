@@ -1,0 +1,7 @@
+{
+  "source": "bb95056:scripts/tradingview/jpy_three_auto_15m_1h.pine",
+  "scope": "Fixed old archive entries and widths, remove scheduled exit only",
+  "ordering": "Ask stop then TP then tighten. Existing position blocks later entries.",
+  "cost": "Actual FT Ask for exit, fixed archived Bid entry. No extra fees.",
+  "no_tuning": true
+}

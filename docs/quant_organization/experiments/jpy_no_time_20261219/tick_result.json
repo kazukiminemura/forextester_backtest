@@ -1,0 +1,64 @@
+{
+  "spec": {
+    "source": "bb95056:scripts/tradingview/jpy_three_auto_15m_1h.pine",
+    "scope": "Fixed old archive entries and widths, remove scheduled exit only",
+    "ordering": "Ask stop then TP then tighten. Existing position blocks later entries.",
+    "cost": "Actual FT Ask for exit, fixed archived Bid entry. No extra fees.",
+    "no_tuning": true
+  },
+  "created": "2026-12-19T13:44:16.301774+00:00",
+  "source_sha256": "59e0f5662db9f58d89cb24ded920eafdb1efc3c14229bac86258e1ead68dc24f",
+  "pairs": {
+    "USDJPY": {
+      "original": 1116,
+      "closed": 1116,
+      "skipped": [],
+      "pending": [],
+      "baseline_mismatch": [],
+      "later_than_old": 218,
+      "overnight": 2,
+      "wins": 1057,
+      "pf": 2.124258760107817,
+      "max_seconds": 93165,
+      "tick_records": 422111274,
+      "first_tick": 37747.00005787037,
+      "last_tick": 46272.99998842592,
+      "tick_size": 11819360004,
+      "used_tick_segments_sha256": "13e292aa08a70db6c19c812c6fd619a9f02fffde75d1a559f01f2040280415a6"
+    },
+    "EURJPY": {
+      "original": 1118,
+      "closed": 1118,
+      "skipped": [],
+      "pending": [],
+      "baseline_mismatch": [],
+      "later_than_old": 217,
+      "overnight": 4,
+      "wins": 1059,
+      "pf": 1.513067142119833,
+      "max_seconds": 258771,
+      "tick_records": 639155484,
+      "first_tick": 37838.00005787037,
+      "last_tick": 46272.99998842592,
+      "tick_size": 17896480004,
+      "used_tick_segments_sha256": "8dc65813d2ca74904d0ae205ce320a5fc05a9558ffef558e2ebc21e4dee1e40f"
+    },
+    "GBPJPY": {
+      "original": 933,
+      "closed": 933,
+      "skipped": [],
+      "pending": [],
+      "baseline_mismatch": [],
+      "later_than_old": 460,
+      "overnight": 3,
+      "wins": 797,
+      "pf": 1.2280532700812887,
+      "max_seconds": 284702,
+      "tick_records": 609845224,
+      "first_tick": 37838.000069444446,
+      "last_tick": 46272.99998842592,
+      "tick_size": 17075800004,
+      "used_tick_segments_sha256": "1a7c591d5919dc7444dfef73a43e4679c786a2415b782e77505ec069cc788fe0"
+    }
+  }
+}
