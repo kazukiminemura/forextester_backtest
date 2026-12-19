@@ -1,0 +1,531 @@
+{
+  "old_sha256": "84380cf7373dd095fe4efbfcdb43b3cd11b71e2c249bf07b839403c7f0f8f06a",
+  "new_sha256": "974d114615997ca98b46804071cd4fd033d37faff001c4fd584673cd682dbf3e",
+  "checks": {
+    "process_expanded": true,
+    "scan_expanded": true,
+    "inputs_types_setup_selection": true,
+    "table_row": true,
+    "same_requests_per_symbol": true,
+    "same_symbol_order": true
+  },
+  "method": "Exact expanded Pine source equivalence and one reference Python full-history replay. Not two Pine executions.",
+  "symbols": {
+    "EURUSD": {
+      "first": "2003-05-06T00:00:00+00:00",
+      "last": "2026-09-07T23:59:00+00:00",
+      "m1_count": 8567792,
+      "history_sha256": "a7c97f167fb1b0bb016872f73796d1870b68286395b9a5818a797301065d016c",
+      "quality": {
+        "setups": 10692,
+        "valid_completed_weeks": 1205,
+        "invalid_volume_weeks": 12,
+        "negative_volume_rows": 12
+      },
+      "costs": {
+        "normal": {
+          "n": 125,
+          "wins": 75,
+          "rate": 60.0,
+          "pf_r": 0.994821528540047,
+          "pf_units": 1.076883320482044,
+          "mean_r": -0.0018093691108750027,
+          "sum_r": -0.22617113885937534,
+          "worst_dd_r": 10.424272635137964,
+          "positive": 0,
+          "stats": [
+            125,
+            125,
+            0,
+            0,
+            2422,
+            854,
+            11
+          ],
+          "ledger_sha256": "67d744680f3b8d907d0f189b5aa15c3fe80ce53ec2ed60263cfb738919b8bd09"
+        },
+        "stress": {
+          "n": 19,
+          "wins": 13,
+          "rate": 68.42105263157895,
+          "pf_r": 1.3899596539235113,
+          "pf_units": 1.0164499638389184,
+          "mean_r": 0.07650901902019014,
+          "sum_r": 1.4536713613836125,
+          "worst_dd_r": 3.198715290470929,
+          "positive": 1,
+          "stats": [
+            19,
+            19,
+            0,
+            0,
+            2501,
+            724,
+            6
+          ],
+          "ledger_sha256": "2339b9dee7ae05a98398c1249bacd174f7f87d19182dfa61dc4ad0cb1a1d126b"
+        }
+      }
+    },
+    "GBPUSD": {
+      "first": "2003-05-06T00:00:00+00:00",
+      "last": "2026-09-07T23:59:00+00:00",
+      "m1_count": 8680197,
+      "history_sha256": "573be0820fb6ea2147266084bbec85bb3824b0a7e0eb9032edf10bf4d3d3d601",
+      "quality": {
+        "setups": 10769,
+        "valid_completed_weeks": 1214,
+        "invalid_volume_weeks": 3,
+        "negative_volume_rows": 3
+      },
+      "costs": {
+        "normal": {
+          "n": 166,
+          "wins": 90,
+          "rate": 54.21686746987952,
+          "pf_r": 0.9327332792261103,
+          "pf_units": 1.0701558881865043,
+          "mean_r": -0.026230045539783118,
+          "sum_r": -4.354187559603997,
+          "worst_dd_r": 11.541124003639908,
+          "positive": 0,
+          "stats": [
+            166,
+            166,
+            0,
+            0,
+            2417,
+            885,
+            16
+          ],
+          "ledger_sha256": "0142cafe21214665c5fa216d37f2c6c2f487d79a58d5c616ee80070f7f3b48d0"
+        },
+        "stress": {
+          "n": 48,
+          "wins": 32,
+          "rate": 66.66666666666666,
+          "pf_r": 1.039944928812792,
+          "pf_units": 1.4757396822856799,
+          "mean_r": 0.010441850272699305,
+          "sum_r": 0.5012088130895667,
+          "worst_dd_r": 3.0577578428796626,
+          "positive": 1,
+          "stats": [
+            48,
+            48,
+            0,
+            0,
+            2489,
+            856,
+            15
+          ],
+          "ledger_sha256": "bcefb7994b3a4c6e89299c5fb5f9b73d2cc8193a8a1c9ab716697be854aed8ce"
+        }
+      }
+    },
+    "USDJPY": {
+      "first": "2003-05-06T00:00:00+00:00",
+      "last": "2026-09-07T23:59:00+00:00",
+      "m1_count": 8534100,
+      "history_sha256": "31fc474177e6b2235dbd6a46760d5f428d53de3bc864120677647f651b1828a7",
+      "quality": {
+        "setups": 10080,
+        "valid_completed_weeks": 1211,
+        "invalid_volume_weeks": 6,
+        "negative_volume_rows": 6
+      },
+      "costs": {
+        "normal": {
+          "n": 192,
+          "wins": 109,
+          "rate": 56.770833333333336,
+          "pf_r": 0.9604073164431921,
+          "pf_units": 1.0704004851020699,
+          "mean_r": -0.013692470181380763,
+          "sum_r": -2.6289542748251065,
+          "worst_dd_r": 11.78544554700642,
+          "positive": 0,
+          "stats": [
+            192,
+            192,
+            0,
+            0,
+            2420,
+            890,
+            7
+          ],
+          "ledger_sha256": "956d7b8f035a1c114004207c0354e8c6bdef3ec690e05ba2e1e8a67039cf18a7"
+        },
+        "stress": {
+          "n": 80,
+          "wins": 47,
+          "rate": 58.75,
+          "pf_r": 0.8671912208577068,
+          "pf_units": 0.9081698207883365,
+          "mean_r": -0.04157053918754047,
+          "sum_r": -3.325643135003238,
+          "worst_dd_r": 9.3243583725483,
+          "positive": 0,
+          "stats": [
+            80,
+            80,
+            0,
+            0,
+            2469,
+            726,
+            7
+          ],
+          "ledger_sha256": "77247a545214ae569529827a0fde0045682cfe699f089683704577b096bc5bfa"
+        }
+      }
+    },
+    "EURJPY": {
+      "first": "2001-01-02T23:01:00+00:00",
+      "last": "2026-09-07T23:59:00+00:00",
+      "m1_count": 9240341,
+      "history_sha256": "adb33a8aed4218808ffdb7288834489a5c6d58cc2f36ed343d6a7468c1795edd",
+      "quality": {
+        "setups": 11602,
+        "valid_completed_weeks": 1339,
+        "invalid_volume_weeks": 0,
+        "negative_volume_rows": 0
+      },
+      "costs": {
+        "normal": {
+          "n": 232,
+          "wins": 131,
+          "rate": 56.46551724137932,
+          "pf_r": 0.9789129769738019,
+          "pf_units": 1.0219212412463445,
+          "mean_r": -0.007773801882141863,
+          "sum_r": -1.8035220366569122,
+          "worst_dd_r": 18.806360175009054,
+          "positive": 0,
+          "stats": [
+            232,
+            232,
+            0,
+            0,
+            2353,
+            844,
+            20
+          ],
+          "ledger_sha256": "8b8f73cb562c1c05d6de13d415efa54aed7b59e31b1e007308d9c0037077be6d"
+        },
+        "stress": {
+          "n": 103,
+          "wins": 61,
+          "rate": 59.22330097087378,
+          "pf_r": 0.824463321873597,
+          "pf_units": 0.8304489917774075,
+          "mean_r": -0.0611889845749522,
+          "sum_r": -6.302465411220076,
+          "worst_dd_r": 11.884733722558757,
+          "positive": 0,
+          "stats": [
+            103,
+            103,
+            0,
+            0,
+            2403,
+            782,
+            18
+          ],
+          "ledger_sha256": "bc9e8c9031a1fe4df907a84db6f0f0e850259cc118a15d39dc40dd9ea5211207"
+        }
+      }
+    },
+    "GBPJPY": {
+      "first": "2001-01-02T23:01:00+00:00",
+      "last": "2026-09-07T23:59:00+00:00",
+      "m1_count": 9274454,
+      "history_sha256": "84674816eba6f8598072c3a98392e6c50323f9381bd5ba5519a576f4b4d8208e",
+      "quality": {
+        "setups": 11345,
+        "valid_completed_weeks": 1339,
+        "invalid_volume_weeks": 0,
+        "negative_volume_rows": 0
+      },
+      "costs": {
+        "normal": {
+          "n": 232,
+          "wins": 138,
+          "rate": 59.48275862068966,
+          "pf_r": 1.3048506868605931,
+          "pf_units": 1.2926268130296985,
+          "mean_r": 0.09965073516465617,
+          "sum_r": 23.118970558200232,
+          "worst_dd_r": 9.073642588245047,
+          "positive": 1,
+          "stats": [
+            232,
+            232,
+            0,
+            0,
+            2329,
+            819,
+            10
+          ],
+          "ledger_sha256": "270c82cbef15ff8f35429d0d5da0b1b8045668c66816f081860636e293503820"
+        },
+        "stress": {
+          "n": 141,
+          "wins": 90,
+          "rate": 63.829787234042556,
+          "pf_r": 1.4321965582251948,
+          "pf_units": 1.3319997463705413,
+          "mean_r": 0.121637571034897,
+          "sum_r": 17.150897515920477,
+          "worst_dd_r": 5.771861215898795,
+          "positive": 1,
+          "stats": [
+            141,
+            141,
+            0,
+            0,
+            2370,
+            821,
+            10
+          ],
+          "ledger_sha256": "f94f11e40821ff074a09053e1f709cc12443c7b83bee3964d92e3308b011591b"
+        }
+      }
+    },
+    "NZDJPY": {
+      "first": "2006-01-04T00:00:00+00:00",
+      "last": "2026-09-07T23:59:00+00:00",
+      "m1_count": 7624497,
+      "history_sha256": "5b25994a189b0aec08c7767c03fabb03dc58d2e24843153abd86cb07bec340c4",
+      "quality": {
+        "setups": 8715,
+        "valid_completed_weeks": 1078,
+        "invalid_volume_weeks": 0,
+        "negative_volume_rows": 0
+      },
+      "costs": {
+        "normal": {
+          "n": 193,
+          "wins": 115,
+          "rate": 59.58549222797927,
+          "pf_r": 1.0427726128845336,
+          "pf_units": 1.1405191348289474,
+          "mean_r": 0.014675770665108265,
+          "sum_r": 2.832423738365895,
+          "worst_dd_r": 10.840798620034546,
+          "positive": 1,
+          "stats": [
+            193,
+            193,
+            0,
+            0,
+            2428,
+            923,
+            1
+          ],
+          "ledger_sha256": "d85c459ad0cd23cc8ea4419ec596b0259eaf3c2c7ab3e668745121a84392e512"
+        },
+        "stress": {
+          "n": 64,
+          "wins": 43,
+          "rate": 67.1875,
+          "pf_r": 1.4777897162242906,
+          "pf_units": 1.393775665268251,
+          "mean_r": 0.09601548935884052,
+          "sum_r": 6.144991318965793,
+          "worst_dd_r": 5.016879443262797,
+          "positive": 1,
+          "stats": [
+            64,
+            64,
+            0,
+            0,
+            2476,
+            777,
+            3
+          ],
+          "ledger_sha256": "fc20129366cb760732faab4b71673e1ca1a34a730ae52e54dddf66bf03184ec4"
+        }
+      }
+    },
+    "CADJPY": {
+      "first": "2005-07-19T15:07:00+00:00",
+      "last": "2026-12-17T23:59:00+00:00",
+      "m1_count": 7896834,
+      "history_sha256": "0b62177058b67a3f45a02435874460f58fb35050cffcc7639d3a8ece1ea5478c",
+      "quality": {
+        "setups": 9375,
+        "valid_completed_weeks": 1115,
+        "invalid_volume_weeks": 1,
+        "negative_volume_rows": 47
+      },
+      "costs": {
+        "normal": {
+          "n": 187,
+          "wins": 107,
+          "rate": 57.21925133689839,
+          "pf_r": 0.9496674678023204,
+          "pf_units": 1.021413149863355,
+          "mean_r": -0.017845714225093918,
+          "sum_r": -3.3371485600925626,
+          "worst_dd_r": 10.147759590108784,
+          "positive": 0,
+          "stats": [
+            187,
+            187,
+            0,
+            0,
+            2506,
+            891,
+            2
+          ],
+          "ledger_sha256": "b346fe90f3b2889aa5a2d35dd020759eff57435be6d30420745a4d2fa306f85e"
+        },
+        "stress": {
+          "n": 65,
+          "wins": 38,
+          "rate": 58.46153846153847,
+          "pf_r": 0.7857871132783251,
+          "pf_units": 0.7944520856234982,
+          "mean_r": -0.06630279655926322,
+          "sum_r": -4.309681776352109,
+          "worst_dd_r": 9.338318252282734,
+          "positive": 0,
+          "stats": [
+            65,
+            65,
+            0,
+            0,
+            2549,
+            738,
+            2
+          ],
+          "ledger_sha256": "19d2c01c20506d41c7ddc8402bf8dec8ea1a52c6ee972be7160a454f530ce05f"
+        }
+      }
+    },
+    "AUDJPY": {
+      "first": "2003-12-02T00:00:00+00:00",
+      "last": "2026-09-07T23:59:00+00:00",
+      "m1_count": 8479694,
+      "history_sha256": "760a5175849e41e50e7b4e41a1645c194ab43fc1e1f3c5b26e2bfa649b7bee09",
+      "quality": {
+        "setups": 9449,
+        "valid_completed_weeks": 1183,
+        "invalid_volume_weeks": 4,
+        "negative_volume_rows": 4
+      },
+      "costs": {
+        "normal": {
+          "n": 197,
+          "wins": 121,
+          "rate": 61.42131979695431,
+          "pf_r": 1.468566262667019,
+          "pf_units": 1.355676109223599,
+          "mean_r": 0.13813793714971084,
+          "sum_r": 27.213173618493038,
+          "worst_dd_r": 10.684148697762847,
+          "positive": 1,
+          "stats": [
+            197,
+            197,
+            0,
+            0,
+            2402,
+            915,
+            1
+          ],
+          "ledger_sha256": "9b8b24a7e4b3a337c888ae79849c9e5c63f2bdb9a94f0f582592437426042792"
+        },
+        "stress": {
+          "n": 78,
+          "wins": 54,
+          "rate": 69.23076923076923,
+          "pf_r": 1.7252431460182225,
+          "pf_units": 1.636562748998573,
+          "mean_r": 0.13119702932146046,
+          "sum_r": 10.233368287073915,
+          "worst_dd_r": 2.3757467758308106,
+          "positive": 1,
+          "stats": [
+            78,
+            78,
+            0,
+            0,
+            2467,
+            782,
+            2
+          ],
+          "ledger_sha256": "555fa2127d14d8563900f7cfb5f4075368acdd6d4a69cf4e9b751bc7bdeaccc4"
+        }
+      }
+    },
+    "XAUUSD": {
+      "first": "2013-05-01T00:00:00+00:00",
+      "last": "2026-09-07T23:59:00+00:00",
+      "m1_count": 4717632,
+      "history_sha256": "9c198f48c89ddb4f5f90b0870a798fb286fb8f59d270344d22f07b157e486d83",
+      "quality": {
+        "setups": 5723,
+        "valid_completed_weeks": 695,
+        "invalid_volume_weeks": 0,
+        "negative_volume_rows": 0
+      },
+      "costs": {
+        "normal": {
+          "n": 101,
+          "wins": 49,
+          "rate": 48.51485148514851,
+          "pf_r": 0.8232715300027725,
+          "pf_units": 0.6383227988389102,
+          "mean_r": -0.0726564281657918,
+          "sum_r": -7.338299244744972,
+          "worst_dd_r": 15.94391389567009,
+          "positive": 0,
+          "stats": [
+            102,
+            101,
+            1,
+            0,
+            2413,
+            846,
+            1
+          ],
+          "ledger_sha256": "95ba33902c64a9ab299e08773d954d900761e3f94ac886ab54e2ad2ae410df25"
+        },
+        "stress": {
+          "n": 38,
+          "wins": 15,
+          "rate": 39.473684210526315,
+          "pf_r": 0.45858882698895914,
+          "pf_units": 0.4576916198582049,
+          "mean_r": -0.25804372897713224,
+          "sum_r": -9.805661701131026,
+          "worst_dd_r": 11.172540007116456,
+          "positive": 0,
+          "stats": [
+            39,
+            38,
+            1,
+            0,
+            2447,
+            657,
+            0
+          ],
+          "ledger_sha256": "bc379612ca0650485dddbaa6a206ddebb4882b765bcedbdecda96d5bc4986fac"
+        }
+      }
+    }
+  },
+  "limitations": [
+    "TradingView feed and 32000 M1 finite-window execution not replayed here.",
+    "Reference Python assumes UTC Bid and its validated execution convention.",
+    "Open end-of-history positions are reported in stats, not forced closed."
+  ],
+  "code_sha256": {
+    "scripts\\backtest_patrick_reverse_cost10_inside_va.py": "1b20df814f67531d0feb99f742b4d99c8e13d5d4f22e8cdc2082ba6c6c6b420e",
+    "scripts\\backtest_patrick_reverse_costfilter.py": "a8dcf8752a8037a94c9c59db59b5cc9818d8edd2a41ec32ca400758c162c7cb9",
+    "scripts\\backtest_patrick_h4_7d.py": "5252ff6ce72f74a21fdd215d53dc2f75178a10c2215b6092cede4236f08eeb01",
+    "scripts\\backtest_patrick_vp_jst.py": "bea6e5b7ec8984bcf12bb7dbabf509bd610d9163b4e42dba9dec914d880a4ee4",
+    "scripts\\compare_k10_refactor.py": "9b93014a1f3a83dc5d0c3652893cee5cc04c2b58a76b0dc928905d4fd7a7314a"
+  }
+}

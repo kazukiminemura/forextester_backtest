@@ -1,0 +1,47 @@
+{
+  "USDJPY": {
+    "source": "C:\\ForexTester6\\data\\History\\USDJPY\\Bars.dat",
+    "sha256": "31fc474177e6b2235dbd6a46760d5f428d53de3bc864120677647f651b1828a7",
+    "m1_rows": 8534100,
+    "replay_rows": 1641237,
+    "first": "2003-05-06T00:00:00+00:00",
+    "last": "2026-09-07T23:59:00+00:00",
+    "equal": true,
+    "different_trades": 0,
+    "trades": 1535,
+    "open_at_end": false,
+    "wins": 1351,
+    "pf": 3.1605801267393994,
+    "net_pips": 3307.2
+  },
+  "EURJPY": {
+    "source": "C:\\ForexTester6\\data\\History\\EURJPY\\Bars.dat",
+    "sha256": "adb33a8aed4218808ffdb7288834489a5c6d58cc2f36ed343d6a7468c1795edd",
+    "m1_rows": 9240341,
+    "replay_rows": 1679348,
+    "first": "2001-01-02T23:01:00+00:00",
+    "last": "2026-09-07T23:59:00+00:00",
+    "equal": true,
+    "different_trades": 0,
+    "trades": 1551,
+    "open_at_end": false,
+    "wins": 1201,
+    "pf": 1.5879797717842323,
+    "net_pips": 1813.7999999999997
+  },
+  "GBPJPY": {
+    "source": "C:\\ForexTester6\\data\\History\\GBPJPY\\Bars.dat",
+    "sha256": "84674816eba6f8598072c3a98392e6c50323f9381bd5ba5519a576f4b4d8208e",
+    "m1_rows": 9274454,
+    "replay_rows": 1684254,
+    "first": "2001-01-02T23:01:00+00:00",
+    "last": "2026-09-07T23:59:00+00:00",
+    "equal": true,
+    "different_trades": 0,
+    "trades": 1470,
+    "open_at_end": false,
+    "wins": 966,
+    "pf": 1.3922245028200837,
+    "net_pips": 2274.0
+  }
+}

@@ -1,0 +1,332 @@
+{
+  "sources": [
+    "84380cf7373dd095fe4efbfcdb43b3cd11b71e2c249bf07b839403c7f0f8f06a",
+    "974d114615997ca98b46804071cd4fd033d37faff001c4fd584673cd682dbf3e"
+  ],
+  "summary": [
+    {
+      "symbol": "EURUSD",
+      "cost": "normal",
+      "first": "2026-08-05T13:57:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "a7c97f167fb1b0bb016872f73796d1870b68286395b9a5818a797301065d016c",
+      "entries": 0,
+      "exits": 0,
+      "open": false,
+      "events": 66,
+      "firstEntry": null,
+      "lastEntry": null,
+      "ledgerSHA": [
+        "9900cba3f1d54b39530fa00dd46d991046524268c3300631025b5b723c346f53",
+        "9900cba3f1d54b39530fa00dd46d991046524268c3300631025b5b723c346f53"
+      ]
+    },
+    {
+      "symbol": "EURUSD",
+      "cost": "stress",
+      "first": "2026-08-05T13:57:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "a7c97f167fb1b0bb016872f73796d1870b68286395b9a5818a797301065d016c",
+      "entries": 0,
+      "exits": 0,
+      "open": false,
+      "events": 58,
+      "firstEntry": null,
+      "lastEntry": null,
+      "ledgerSHA": [
+        "581a77105955c20e3f24b387f1c70faed884fe6200ddd4b591414c877131708c",
+        "581a77105955c20e3f24b387f1c70faed884fe6200ddd4b591414c877131708c"
+      ]
+    },
+    {
+      "symbol": "GBPUSD",
+      "cost": "normal",
+      "first": "2026-08-04T16:42:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "573be0820fb6ea2147266084bbec85bb3824b0a7e0eb9032edf10bf4d3d3d601",
+      "entries": 0,
+      "exits": 0,
+      "open": false,
+      "events": 60,
+      "firstEntry": null,
+      "lastEntry": null,
+      "ledgerSHA": [
+        "b9f9386e0e3f713bd7b622a1558b09fa965b1d12597153483f83cd257273cc2f",
+        "b9f9386e0e3f713bd7b622a1558b09fa965b1d12597153483f83cd257273cc2f"
+      ]
+    },
+    {
+      "symbol": "GBPUSD",
+      "cost": "stress",
+      "first": "2026-08-04T16:42:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "573be0820fb6ea2147266084bbec85bb3824b0a7e0eb9032edf10bf4d3d3d601",
+      "entries": 0,
+      "exits": 0,
+      "open": false,
+      "events": 60,
+      "firstEntry": null,
+      "lastEntry": null,
+      "ledgerSHA": [
+        "908f12310b27d97929c1d6ad6f941b409fb357b9fc617b9e3508a1746785be29",
+        "908f12310b27d97929c1d6ad6f941b409fb357b9fc617b9e3508a1746785be29"
+      ]
+    },
+    {
+      "symbol": "USDJPY",
+      "cost": "normal",
+      "first": "2026-08-03T20:56:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "31fc474177e6b2235dbd6a46760d5f428d53de3bc864120677647f651b1828a7",
+      "entries": 1,
+      "exits": 1,
+      "open": false,
+      "events": 66,
+      "firstEntry": "2026-08-26T23:15:00.000Z",
+      "lastEntry": "2026-08-26T23:15:00.000Z",
+      "ledgerSHA": [
+        "0c91f3c86befda3c3cfc6881c114a66eeb1cf7693f3ded60e21942d09b80120e",
+        "0c91f3c86befda3c3cfc6881c114a66eeb1cf7693f3ded60e21942d09b80120e"
+      ]
+    },
+    {
+      "symbol": "USDJPY",
+      "cost": "stress",
+      "first": "2026-08-03T20:56:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "31fc474177e6b2235dbd6a46760d5f428d53de3bc864120677647f651b1828a7",
+      "entries": 0,
+      "exits": 0,
+      "open": false,
+      "events": 61,
+      "firstEntry": null,
+      "lastEntry": null,
+      "ledgerSHA": [
+        "f2e53229765d5a036dc1dc80aa4a5e42f7f87b551104df21f8ad9909681e6575",
+        "f2e53229765d5a036dc1dc80aa4a5e42f7f87b551104df21f8ad9909681e6575"
+      ]
+    },
+    {
+      "symbol": "EURJPY",
+      "cost": "normal",
+      "first": "2026-08-04T16:55:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "adb33a8aed4218808ffdb7288834489a5c6d58cc2f36ed343d6a7468c1795edd",
+      "entries": 0,
+      "exits": 0,
+      "open": false,
+      "events": 55,
+      "firstEntry": null,
+      "lastEntry": null,
+      "ledgerSHA": [
+        "546af8e0da7f2ff7f03beaa0f660df8fefc7a218f9a3e4afe6e405d469af60f1",
+        "546af8e0da7f2ff7f03beaa0f660df8fefc7a218f9a3e4afe6e405d469af60f1"
+      ]
+    },
+    {
+      "symbol": "EURJPY",
+      "cost": "stress",
+      "first": "2026-08-04T16:55:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "adb33a8aed4218808ffdb7288834489a5c6d58cc2f36ed343d6a7468c1795edd",
+      "entries": 0,
+      "exits": 0,
+      "open": false,
+      "events": 55,
+      "firstEntry": null,
+      "lastEntry": null,
+      "ledgerSHA": [
+        "eef73299e503c26ecc92f7b96b4b741046fe738e903c13d888b9d479a3287265",
+        "eef73299e503c26ecc92f7b96b4b741046fe738e903c13d888b9d479a3287265"
+      ]
+    },
+    {
+      "symbol": "GBPJPY",
+      "cost": "normal",
+      "first": "2026-08-06T16:10:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "84674816eba6f8598072c3a98392e6c50323f9381bd5ba5519a576f4b4d8208e",
+      "entries": 0,
+      "exits": 0,
+      "open": false,
+      "events": 55,
+      "firstEntry": null,
+      "lastEntry": null,
+      "ledgerSHA": [
+        "86ac66c870348baf6471d2eeb1750d49152f3742eb1b694c4d92a2dd7eec5fe3",
+        "86ac66c870348baf6471d2eeb1750d49152f3742eb1b694c4d92a2dd7eec5fe3"
+      ]
+    },
+    {
+      "symbol": "GBPJPY",
+      "cost": "stress",
+      "first": "2026-08-06T16:10:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "84674816eba6f8598072c3a98392e6c50323f9381bd5ba5519a576f4b4d8208e",
+      "entries": 0,
+      "exits": 0,
+      "open": false,
+      "events": 55,
+      "firstEntry": null,
+      "lastEntry": null,
+      "ledgerSHA": [
+        "ec65188db9081cbd9a3ad9610ace899c8a8a48c412af1763965246653ab022b3",
+        "ec65188db9081cbd9a3ad9610ace899c8a8a48c412af1763965246653ab022b3"
+      ]
+    },
+    {
+      "symbol": "NZDJPY",
+      "cost": "normal",
+      "first": "2026-08-04T16:42:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "5b25994a189b0aec08c7767c03fabb03dc58d2e24843153abd86cb07bec340c4",
+      "entries": 0,
+      "exits": 0,
+      "open": false,
+      "events": 54,
+      "firstEntry": null,
+      "lastEntry": null,
+      "ledgerSHA": [
+        "84e3f8a056fba8ac00e7a1fc4afc99f817bc598157148af3ca5459ed4dc7e45b",
+        "84e3f8a056fba8ac00e7a1fc4afc99f817bc598157148af3ca5459ed4dc7e45b"
+      ]
+    },
+    {
+      "symbol": "NZDJPY",
+      "cost": "stress",
+      "first": "2026-08-04T16:42:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "5b25994a189b0aec08c7767c03fabb03dc58d2e24843153abd86cb07bec340c4",
+      "entries": 0,
+      "exits": 0,
+      "open": false,
+      "events": 54,
+      "firstEntry": null,
+      "lastEntry": null,
+      "ledgerSHA": [
+        "84e3f8a056fba8ac00e7a1fc4afc99f817bc598157148af3ca5459ed4dc7e45b",
+        "84e3f8a056fba8ac00e7a1fc4afc99f817bc598157148af3ca5459ed4dc7e45b"
+      ]
+    },
+    {
+      "symbol": "CADJPY",
+      "cost": "normal",
+      "first": "2026-11-16T17:22:00.000Z",
+      "last": "2026-12-17T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "0b62177058b67a3f45a02435874460f58fb35050cffcc7639d3a8ece1ea5478c",
+      "entries": 0,
+      "exits": 0,
+      "open": false,
+      "events": 57,
+      "firstEntry": null,
+      "lastEntry": null,
+      "ledgerSHA": [
+        "e3fc4656bdcbb268cc0473212279d0db19f8e4926dda2fc0355c89f47afb2bb2",
+        "e3fc4656bdcbb268cc0473212279d0db19f8e4926dda2fc0355c89f47afb2bb2"
+      ]
+    },
+    {
+      "symbol": "CADJPY",
+      "cost": "stress",
+      "first": "2026-11-16T17:22:00.000Z",
+      "last": "2026-12-17T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "0b62177058b67a3f45a02435874460f58fb35050cffcc7639d3a8ece1ea5478c",
+      "entries": 0,
+      "exits": 0,
+      "open": false,
+      "events": 57,
+      "firstEntry": null,
+      "lastEntry": null,
+      "ledgerSHA": [
+        "712cc49b725afe969da663e0084b5fc099965ffc4a39ec8823f67bdc56e2e3c1",
+        "712cc49b725afe969da663e0084b5fc099965ffc4a39ec8823f67bdc56e2e3c1"
+      ]
+    },
+    {
+      "symbol": "AUDJPY",
+      "cost": "normal",
+      "first": "2026-08-05T16:35:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "760a5175849e41e50e7b4e41a1645c194ab43fc1e1f3c5b26e2bfa649b7bee09",
+      "entries": 2,
+      "exits": 2,
+      "open": false,
+      "events": 60,
+      "firstEntry": "2026-08-31T23:15:00.000Z",
+      "lastEntry": "2026-09-06T23:15:00.000Z",
+      "ledgerSHA": [
+        "54efb3262e14f0cf472c79d9422b68932f7ba07a924c5644059f51da14f24e20",
+        "54efb3262e14f0cf472c79d9422b68932f7ba07a924c5644059f51da14f24e20"
+      ]
+    },
+    {
+      "symbol": "AUDJPY",
+      "cost": "stress",
+      "first": "2026-08-05T16:35:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "760a5175849e41e50e7b4e41a1645c194ab43fc1e1f3c5b26e2bfa649b7bee09",
+      "entries": 1,
+      "exits": 1,
+      "open": false,
+      "events": 57,
+      "firstEntry": "2026-08-31T23:15:00.000Z",
+      "lastEntry": "2026-08-31T23:15:00.000Z",
+      "ledgerSHA": [
+        "3edae6ce74426503ef84eadee1fac9fb886aa22e61881575f550166b8fcdb4e2",
+        "3edae6ce74426503ef84eadee1fac9fb886aa22e61881575f550166b8fcdb4e2"
+      ]
+    },
+    {
+      "symbol": "XAUUSD",
+      "cost": "normal",
+      "first": "2026-08-04T17:09:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "9c198f48c89ddb4f5f90b0870a798fb286fb8f59d270344d22f07b157e486d83",
+      "entries": 2,
+      "exits": 1,
+      "open": true,
+      "events": 66,
+      "firstEntry": "2026-09-02T23:30:00.000Z",
+      "lastEntry": "2026-09-06T23:30:00.000Z",
+      "ledgerSHA": [
+        "78cfb480761644ea7b532586c8ea1b09d1bac998780c9bff6bfbfb92a1acc258",
+        "78cfb480761644ea7b532586c8ea1b09d1bac998780c9bff6bfbfb92a1acc258"
+      ]
+    },
+    {
+      "symbol": "XAUUSD",
+      "cost": "stress",
+      "first": "2026-08-04T17:09:00.000Z",
+      "last": "2026-09-07T23:58:00.000Z",
+      "steps": 31999,
+      "inputHash": "9c198f48c89ddb4f5f90b0870a798fb286fb8f59d270344d22f07b157e486d83",
+      "entries": 2,
+      "exits": 1,
+      "open": true,
+      "events": 66,
+      "firstEntry": "2026-09-02T23:30:00.000Z",
+      "lastEntry": "2026-09-06T23:30:00.000Z",
+      "ledgerSHA": [
+        "d6f77b7bf2f77e14ac9a045414dd9d4f14ba9c0c36940e47e4499237641a3fe5",
+        "d6f77b7bf2f77e14ac9a045414dd9d4f14ba9c0c36940e47e4499237641a3fe5"
+      ]
+    }
+  ]
+}

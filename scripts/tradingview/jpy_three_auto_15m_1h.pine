@@ -1,5 +1,5 @@
 //@version=6
-indicator("JPY 3 Auto | 09:55 SELL | 15m / 1H",overlay=true,behind_chart=false,max_labels_count=500,max_lines_count=500,max_boxes_count=300)
+indicator("JPY 09:55 SELL",overlay=true,behind_chart=false,max_labels_count=500,max_lines_count=500,max_boxes_count=300)
 const string TZ="Asia/Tokyo"
 const int DAY=86400000
 const int BASE=1262307300000
@@ -112,7 +112,8 @@ level(int t, int p, color c) =>
     line.new(t, p/1000.0, t+1, p/1000.0, xloc=xloc.bar_time, color=c, width=2)
 tag(int t, int p, string txt, color c, string style) =>
     label.new(t, p/1000.0, txt, xloc=xloc.bar_time, style=style, color=c, textcolor=color.white, size=size.small)
-startDeal(string src, int t, int e, int tp, int sl) =>
+
+trimHistory() =>
     if history.size() >= keep
         old = history.shift()
         line.delete(old.sellLine)
@@ -123,6 +124,9 @@ startDeal(string src, int t, int e, int tp, int sl) =>
         label.delete(old.tpTag)
         label.delete(old.slTag)
         label.delete(old.exitTag)
+
+startDeal(string src, int t, int e, int tp, int sl) =>
+    trimHistory()
     a = tag(t, e, src+" SELL\n"+price(e)+"\n"+clock(t), #2457A6, label.style_label_right)
     label.set_tooltip(a, pair+" "+str.format_time(t, "yyyy-MM-dd HH:mm:ss", TZ)+" JST")
     b = tag(t, tp, "TP "+price(tp), #00796B, label.style_label_up)
@@ -208,6 +212,44 @@ method quote(Deal d,int t,int o,int h,int l,int c,int limitTime) =>
         d.extendTo(math.min(t+60000,timenow))
     why!=""
 
+entryDays(int at, int previousWeek) =>
+    int dow=dayofweek(at,TZ)
+    bool fri=dow==dayofweek.friday
+    bool regular=five(at) or (fri and (five(at+DAY) or five(at+2*DAY)))
+    bool supplement=not regular and fri and (na(previousWeek) or previousWeek!=weekOf(at))
+    [dow >= dayofweek.monday and dow <= dayofweek.friday, regular, supplement]
+
+meetsQuartile(array<int> ranges, int w) =>
+    bool enough=false
+    if ranges.size()>=20
+        sorted=ranges.copy()
+        sorted.sort()
+        float pos=(sorted.size()-1)*0.25
+        int p=int(pos)
+        enough:=w>=sorted.get(p)+(pos-p)*(sorted.get(p+1)-sorted.get(p))
+    enough
+
+// Compare against prior sessions before recording today's range, including FT days.
+gbpWidth(array<int> highs, array<int> lows, array<int> ranges, bool regular, bool supplement) =>
+    int w = math.max(50, highs.max() - lows.min())
+    bool enough = meetsQuartile(ranges, w)
+    bool eligible = spread * 4 <= w and ((regular and enough) or supplement)
+    ranges.push(w)
+    if ranges.size() > 60
+        ranges.shift()
+    eligible ? w : na
+
+atrWidth(array<int> highs, array<int> lows, array<int> closes, int firstOpen) =>
+    int tr=0
+    int travel=math.abs(firstOpen-closes.first())
+    for j=1 to 15
+        int prev=closes.get(j-1)
+        travel+=math.abs(closes.get(j)-prev)
+        if j>=2
+            tr+=math.max(highs.get(j),prev)-math.min(lows.get(j),prev)
+    int w = math.max(10,int((3*tr+14)/28))
+    travel > 0 and not na(w) and spread < 3 * w ? w : na
+
 var highs=array.new<int>(16,na)
 var lows=array.new<int>(16,na)
 var closes=array.new<int>(16,na)
@@ -248,37 +290,14 @@ if ts.size()>0 and today<=untilTime and (not archived or gb)
             lastMinute:=t
             continue
         if m==595 and sample==at and lastMinute==t-60000 and na(active)
-            int dow=dayofweek(at,TZ)
-            bool fri=dow==dayofweek.friday
-            bool regular=five(at) or (fri and (five(at+DAY) or five(at+2*DAY)))
-            bool supplement=not regular and fri and (na(tradedWeek) or tradedWeek!=weekOf(at))
-            bool eligible=false
-            int w=na
-            if dow>=dayofweek.monday and dow<=dayofweek.friday
-                if gb and firstSeen==at-30*60000
-                    w:=math.max(50,highs.max()-lows.min())
-                    bool enough=false
-                    if ranges.size()>=20
-                        sorted=ranges.copy()
-                        sorted.sort()
-                        float pos=(sorted.size()-1)*0.25
-                        int p=int(pos)
-                        enough:=w>=sorted.get(p)+(pos-p)*(sorted.get(p+1)-sorted.get(p))
-                    eligible:=spread*4<=w and ((regular and enough) or supplement)
-                    ranges.push(w)
-                    if ranges.size()>60
-                        ranges.shift()
+            [weekday, regular, supplement] = entryDays(at, tradedWeek)
+            int w = na
+            if weekday
+                if gb and firstSeen == at - 30 * 60000
+                    w := gbpWidth(highs, lows, ranges, regular, supplement)
                 else if not gb and (regular or supplement)
-                    int tr=0
-                    int travel=math.abs(firstOpen-closes.first())
-                    for j=1 to 15
-                        int prev=closes.get(j-1)
-                        travel+=math.abs(closes.get(j)-prev)
-                        if j>=2
-                            tr+=math.max(highs.get(j),prev)-math.min(lows.get(j),prev)
-                    w:=math.max(10,int((3*tr+14)/28))
-                    eligible:=travel>0 and not na(w) and spread<3*w
-            if eligible and not archived
+                    w := atrWidth(highs, lows, closes, firstOpen)
+            if not na(w) and not archived
                 active:=startDeal("TV",t,o,o-2*w,o+stopWidth(w))
                 tradedWeek:=weekOf(at)
                 deadline:=at+holdMinutes*60000

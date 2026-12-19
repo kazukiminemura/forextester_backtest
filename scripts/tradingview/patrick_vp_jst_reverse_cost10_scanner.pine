@@ -1,5 +1,5 @@
 //@version=6
-indicator("研究用 Patrick K10 / 今日のBUY・SELL候補", overlay=true, max_lines_count=500, max_boxes_count=120, dynamic_requests=true)
+indicator("Patrick K10", overlay=true, max_lines_count=500, max_boxes_count=120, dynamic_requests=true)
 
 // K10 swap execution inside the selected VA, with 15-minute direction and pullback checks.
 // Headless M1 state lives in each requested symbol context. No drawings or arrays are returned.
@@ -379,6 +379,76 @@ method selectAtOpen(Engine e, int t, float bidOpen, float spread, float filterCo
                         break
     e.scanState
 
+method rollH4(Engine e, int t, float o) =>
+    int bucket = int(math.floor(t / float(H4))) * H4
+    if not na(e.h4Start) and bucket != e.h4Start
+        e.finishH4()
+        e.h4Start := na
+    if na(e.h4Start)
+        e.h4Start := bucket
+        e.ho := o
+        e.hh := o
+        e.hl := o
+        e.hc := o
+        e.h4Bad := false
+
+method rollWeek(Engine e, int t) =>
+    int week = f_week(t)
+    if na(e.currentWeek) or week != e.currentWeek
+        if not na(e.currentWeek)
+            Profile complete = f_profile(e.currentWeek, e.prices, e.volumes, e.weekLow, e.weekHigh, e.weekBad or not e.fullWeek)
+            e.p2 := e.p1
+            e.p1 := complete
+            if e.fullWeek
+                e.fullWeeks += 1
+        e.fullWeek := not na(e.currentWeek) or t == week
+        e.currentWeek := week
+        e.weekBad := false
+        e.weekLow := na
+        e.weekHigh := na
+        array.clear(e.prices)
+        array.clear(e.volumes)
+
+method exitAtOpen(Engine e, int t, float o, float spread) =>
+    if e.position
+        float exitOpen = o + (e.side == -1 ? spread : 0)
+        bool stopAtOpen = e.side == 1 ? exitOpen <= e.stop : exitOpen >= e.stop
+        bool targetAtOpen = e.side == 1 ? exitOpen >= e.target : exitOpen <= e.target
+        if t >= e.deadline
+            e.finishPosition(SCAN_NONE)
+        else if stopAtOpen or targetAtOpen
+            e.finishPosition(stopAtOpen ? SCAN_SL : SCAN_TP)
+
+method exitIntrabar(Engine e, float h, float l, float spread) =>
+    if e.position
+        float exitHigh = h + (e.side == -1 ? spread : 0)
+        float exitLow = l + (e.side == -1 ? spread : 0)
+        bool stopHit = e.side == 1 ? exitLow <= e.stop : exitHigh >= e.stop
+        bool targetHit = e.side == 1 ? exitHigh >= e.target : exitLow <= e.target
+        if stopHit or targetHit
+            e.finishPosition(stopHit ? SCAN_SL : SCAN_TP)
+
+method markTouched(Engine e, int t, float h, float l) =>
+    if array.size(e.setups) > 0
+        for s in e.setups
+            if t >= s.completed and f_touch(s.side, s.target, h, l)
+                s.touched := true
+    if e.pending and f_touch(e.pendingS.side, e.pendingS.target, h, l)
+        e.pendingS.touched := true
+
+method accumulate(Engine e, float h, float l, float c, float v) =>
+    e.hh := math.max(e.hh, h)
+    e.hl := math.min(e.hl, l)
+    e.hc := c
+    e.weekLow := na(e.weekLow) ? l : math.min(e.weekLow, l)
+    e.weekHigh := na(e.weekHigh) ? h : math.max(e.weekHigh, h)
+    if na(v) or v < 0
+        e.weekBad := true
+    else
+        array.push(e.prices, (h + l + c) / 3)
+        array.push(e.volumes, v)
+    e.weekBad
+
 method process(Engine e, int t, float o, float h, float l, float c, float v, float spread, float filterCost, int decisionMinute) =>
     if not na(t) and (na(e.lastT) or t > e.lastT)
         e.lastT := t
@@ -386,32 +456,8 @@ method process(Engine e, int t, float o, float h, float l, float c, float v, flo
         if na(e.scanDay) or e.scanDay != today
             e.scanDay := today
             e.recordScan(SCAN_UNDECIDED, 0, na, na, na)
-        int bucket = int(math.floor(t / float(H4))) * H4
-        if not na(e.h4Start) and bucket != e.h4Start
-            e.finishH4()
-            e.h4Start := na
-        if na(e.h4Start)
-            e.h4Start := bucket
-            e.ho := o
-            e.hh := o
-            e.hl := o
-            e.hc := o
-            e.h4Bad := false
-        int week = f_week(t)
-        if na(e.currentWeek) or week != e.currentWeek
-            if not na(e.currentWeek)
-                Profile complete = f_profile(e.currentWeek, e.prices, e.volumes, e.weekLow, e.weekHigh, e.weekBad or not e.fullWeek)
-                e.p2 := e.p1
-                e.p1 := complete
-                if e.fullWeek
-                    e.fullWeeks += 1
-            e.fullWeek := not na(e.currentWeek) or t == week
-            e.currentWeek := week
-            e.weekBad := false
-            e.weekLow := na
-            e.weekHigh := na
-            array.clear(e.prices)
-            array.clear(e.volumes)
+        e.rollH4(t, o)
+        e.rollWeek(t)
         bool goodPrice = not na(o + h + l + c) and o > 0 and l > 0 and h >= math.max(o, c) and l <= math.min(o, c)
         bool ready = e.fullWeeks >= 2 and not na(e.atr)
         bool inDates = t >= beginTime and t < endTime
@@ -421,14 +467,7 @@ method process(Engine e, int t, float o, float h, float l, float c, float v, flo
             e.recordScan(SCAN_UNREADY, 0, na, na, na)
         if goodPrice
             // Release an existing position at the open before the scheduled decision.
-            if e.position
-                float exitOpen = o + (e.side == -1 ? spread : 0)
-                bool stopAtOpen = e.side == 1 ? exitOpen <= e.stop : exitOpen >= e.stop
-                bool targetAtOpen = e.side == 1 ? exitOpen >= e.target : exitOpen <= e.target
-                if t >= e.deadline
-                    e.finishPosition(SCAN_NONE)
-                else if stopAtOpen or targetAtOpen
-                    e.finishPosition(stopAtOpen ? SCAN_SL : SCAN_TP)
+            e.exitAtOpen(t, o, spread)
             if e.pending and (t >= endTime or e.pendingS.touched or f_weekend(t) or t > e.pendingT + 15 * MINUTE)
                 e.cancelPending()
             if e.pending and not e.position and t == e.pendingT + 15 * MINUTE
@@ -461,34 +500,14 @@ method process(Engine e, int t, float o, float h, float l, float c, float v, flo
                 else
                     e.selectAtOpen(t, o, spread, filterCost)
             // Minute extremes affect position availability only after this minute's decision.
-            if e.position
-                float exitHigh = h + (e.side == -1 ? spread : 0)
-                float exitLow = l + (e.side == -1 ? spread : 0)
-                bool stopHit = e.side == 1 ? exitLow <= e.stop : exitHigh >= e.stop
-                bool targetHit = e.side == 1 ? exitHigh >= e.target : exitLow <= e.target
-                if stopHit or targetHit
-                    e.finishPosition(stopHit ? SCAN_SL : SCAN_TP)
+            e.exitIntrabar(h, l, spread)
             // Only now may the current minute's extremes invalidate a future decision/order.
             if e.pending and t < e.pendingT + 15 * MINUTE and t == e.pendingT + e.pendingBars * MINUTE
                 float adverse = e.pendingS.side == -1 ? e.pendingBidOpen - l : h - e.pendingBidOpen
                 e.pendingAdverse := math.max(e.pendingAdverse, adverse)
                 e.pendingBars += 1
-            if array.size(e.setups) > 0
-                for s in e.setups
-                    if t >= s.completed and f_touch(s.side, s.target, h, l)
-                        s.touched := true
-            if e.pending and f_touch(e.pendingS.side, e.pendingS.target, h, l)
-                e.pendingS.touched := true
-            e.hh := math.max(e.hh, h)
-            e.hl := math.min(e.hl, l)
-            e.hc := c
-            e.weekLow := na(e.weekLow) ? l : math.min(e.weekLow, l)
-            e.weekHigh := na(e.weekHigh) ? h : math.max(e.weekHigh, h)
-            if na(v) or v < 0
-                e.weekBad := true
-            else
-                array.push(e.prices, (h + l + c) / 3)
-                array.push(e.volumes, v)
+            e.markTouched(t, h, l)
+            e.accumulate(h, l, c, v)
         else
             e.weekBad := true
             e.h4Bad := true
@@ -496,13 +515,7 @@ method process(Engine e, int t, float o, float h, float l, float c, float v, flo
             array.shift(e.setups)
     e.scanState
 
-f_scan() =>
-    var Engine e = Engine.new(scanState = SCAN_UNDECIDED)
-    if na(e.bars)
-        e.bars := array.new<H4Bar>()
-        e.setups := array.new<Setup>()
-        e.prices := array.new_float()
-        e.volumes := array.new_float()
+f_symbolTerms() =>
     bool isGoldUsd = syminfo.ticker == "XAUUSD" or (syminfo.basecurrency == "XAU" and syminfo.currency == "USD")
     int decisionMinute = isGoldUsd ? 8 * 60 + 15 : 8 * 60
     float costUnit = syminfo.type == "forex" ? math.max(syminfo.mintick, syminfo.currency == "JPY" ? 0.01 : 0.0001) : syminfo.mintick
@@ -513,19 +526,19 @@ f_scan() =>
     float slip = (normal ? 0.1 : 0.2) * costUnit
     float carry = (normal ? 0.2 : 1.0) * costUnit
     float filterCost = spread + 2 * slip + 3 * carry
+    [spread, filterCost, decisionMinute]
+
+f_scan() =>
+    var Engine e = Engine.new(scanState = SCAN_UNDECIDED)
+    if na(e.bars)
+        e.bars := array.new<H4Bar>()
+        e.setups := array.new<Setup>()
+        e.prices := array.new_float()
+        e.volumes := array.new_float()
+    [spread, filterCost, decisionMinute] = f_symbolTerms()
     // Evaluate the previous, closed M1 in this symbol's own dataset.
     e.process(time[1], open[1], high[1], low[1], close[1], volume[1], spread, filterCost, decisionMinute)
     [e.scanDay, e.lastT, e.scanState, e.scanSide, e.scanEntry, e.scanTP, e.scanSL, syminfo.mintick, decisionMinute]
-
-[day1, last1, state1, side1, entry1, tp1, sl1, tick1, decisionMinute1] = request.security(symbol1, "1", f_scan(), lookahead=barmerge.lookahead_off, ignore_invalid_symbol=true, calc_bars_count=M1_HISTORY)
-[day2, last2, state2, side2, entry2, tp2, sl2, tick2, decisionMinute2] = request.security(symbol2, "1", f_scan(), lookahead=barmerge.lookahead_off, ignore_invalid_symbol=true, calc_bars_count=M1_HISTORY)
-[day3, last3, state3, side3, entry3, tp3, sl3, tick3, decisionMinute3] = request.security(symbol3, "1", f_scan(), lookahead=barmerge.lookahead_off, ignore_invalid_symbol=true, calc_bars_count=M1_HISTORY)
-[day4, last4, state4, side4, entry4, tp4, sl4, tick4, decisionMinute4] = request.security(symbol4, "1", f_scan(), lookahead=barmerge.lookahead_off, ignore_invalid_symbol=true, calc_bars_count=M1_HISTORY)
-[day5, last5, state5, side5, entry5, tp5, sl5, tick5, decisionMinute5] = request.security(symbol5, "1", f_scan(), lookahead=barmerge.lookahead_off, ignore_invalid_symbol=true, calc_bars_count=M1_HISTORY)
-[day6, last6, state6, side6, entry6, tp6, sl6, tick6, decisionMinute6] = request.security(symbol6, "1", f_scan(), lookahead=barmerge.lookahead_off, ignore_invalid_symbol=true, calc_bars_count=M1_HISTORY)
-[day7, last7, state7, side7, entry7, tp7, sl7, tick7, decisionMinute7] = request.security(symbol7, "1", f_scan(), lookahead=barmerge.lookahead_off, ignore_invalid_symbol=true, calc_bars_count=M1_HISTORY)
-[day8, last8, state8, side8, entry8, tp8, sl8, tick8, decisionMinute8] = request.security(symbol8, "1", f_scan(), lookahead=barmerge.lookahead_off, ignore_invalid_symbol=true, calc_bars_count=M1_HISTORY)
-[day9, last9, state9, side9, entry9, tp9, sl9, tick9, decisionMinute9] = request.security(symbol9, "1", f_scan(), lookahead=barmerge.lookahead_off, ignore_invalid_symbol=true, calc_bars_count=M1_HISTORY)
 
 f_price(float value, float tick) =>
     na(value) or na(tick) or tick <= 0 ? "—" : str.tostring(math.round(value / tick) * tick, "0.########")
@@ -576,10 +589,17 @@ var table panel = table.new(position.top_right, 6, FOOTER_ROW + 1, border_width=
 if barstate.isfirst
     table.merge_cells(panel, 0, 0, 5, 0)
     table.merge_cells(panel, 0, FOOTER_ROW, 5, FOOTER_ROW)
+// Request every symbol on historical bars. Only the table needs the last bar.
+var symbols = array.from(symbol1, symbol2, symbol3, symbol4, symbol5, symbol6, symbol7, symbol8, symbol9)
+int today = f_jstDay(timenow)
+int localDay = dayofweek(timenow, "Asia/Tokyo")
+bool eligibleDay = localDay >= dayofweek.monday and localDay <= dayofweek.friday
+for [index, scanSymbol] in symbols
+    [day, lastMinute, state, side, entry, tp, sl, tick, decisionMinute] = request.security(scanSymbol, "1", f_scan(), lookahead=barmerge.lookahead_off, ignore_invalid_symbol=true, calc_bars_count=M1_HISTORY)
+    if barstate.islast
+        f_row(panel, index + 2, scanSymbol, day, lastMinute, state, side, entry, tp, sl, tick, today, decisionMinute, eligibleDay)
+
 if barstate.islast
-    int today = f_jstDay(timenow)
-    int localDay = dayofweek(timenow, "Asia/Tokyo")
-    bool eligibleDay = localDay >= dayofweek.monday and localDay <= dayofweek.friday
     color titleBg = color.rgb(14, 22, 32)
     table.cell(panel, 0, 0, "Patrick K10  /  " + str.format_time(timenow, "MM/dd", "Asia/Tokyo") + " JST  /  " + costMode, text_color=color.white, bgcolor=titleBg, text_size=tableTextSize + 1)
     table.cell(panel, 0, 1, "銘柄", text_color=color.white, bgcolor=titleBg, text_size=tableTextSize)
@@ -588,13 +608,4 @@ if barstate.islast
     table.cell(panel, 3, 1, "Entry", text_color=color.white, bgcolor=titleBg, text_size=tableTextSize)
     table.cell(panel, 4, 1, "TP", text_color=color.white, bgcolor=titleBg, text_size=tableTextSize)
     table.cell(panel, 5, 1, "SL", text_color=color.white, bgcolor=titleBg, text_size=tableTextSize)
-    f_row(panel, 2, symbol1, day1, last1, state1, side1, entry1, tp1, sl1, tick1, today, decisionMinute1, eligibleDay)
-    f_row(panel, 3, symbol2, day2, last2, state2, side2, entry2, tp2, sl2, tick2, today, decisionMinute2, eligibleDay)
-    f_row(panel, 4, symbol3, day3, last3, state3, side3, entry3, tp3, sl3, tick3, today, decisionMinute3, eligibleDay)
-    f_row(panel, 5, symbol4, day4, last4, state4, side4, entry4, tp4, sl4, tick4, today, decisionMinute4, eligibleDay)
-    f_row(panel, 6, symbol5, day5, last5, state5, side5, entry5, tp5, sl5, tick5, today, decisionMinute5, eligibleDay)
-    f_row(panel, 7, symbol6, day6, last6, state6, side6, entry6, tp6, sl6, tick6, today, decisionMinute6, eligibleDay)
-    f_row(panel, 8, symbol7, day7, last7, state7, side7, entry7, tp7, sl7, tick7, today, decisionMinute7, eligibleDay)
-    f_row(panel, 9, symbol8, day8, last8, state8, side8, entry8, tp8, sl8, tick8, today, decisionMinute8, eligibleDay)
-    f_row(panel, 10, symbol9, day9, last9, state9, side9, entry9, tp9, sl9, tick9, today, decisionMinute9, eligibleDay)
     table.cell(panel, 0, FOOTER_ROW, "仮想約定 FX 08:15 / XAUUSD 08:30 JST・研究未採用", text_color=color.silver, bgcolor=titleBg, text_size=math.max(11, tableTextSize - 2))
