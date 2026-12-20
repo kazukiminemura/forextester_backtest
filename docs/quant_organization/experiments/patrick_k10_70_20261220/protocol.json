@@ -1,0 +1,158 @@
+{
+  "experiment_id": "patrick_k10_70_20261220",
+  "status": "SPEC_FROZEN",
+  "hypothesis": "A smaller structural target relative to the stop can raise hit rate mechanically. Require positive risk-normalised returns as well. A limited pullback, directional reversal, VA location or larger distance from costs may improve continuation.",
+  "baseline": "Pasted Patrick K10 scanner. Normal FX cost is primary. Compare identical signal gates with a 1R full TP separately.",
+  "history_directory": "C:\\ForexTester6\\data\\History",
+  "data_manifest": "agent_runs/patrick_k10_70_20261220/data/inventory.json",
+  "symbols": [
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY",
+    "EURJPY",
+    "GBPJPY",
+    "NZDJPY",
+    "CADJPY",
+    "AUDJPY",
+    "XAUUSD"
+  ],
+  "entry_timeframe": "Stored M1 labels assumed UTC, Bid with fixed Ask offset. Mon-Fri JST FX 08:00 -> 08:15 open, gold 08:15 -> 08:30. Warmup from 2009-10-01 UTC. Continuous history, no 32000-bar display cap. No gap filling, weekly VA invalid when volume is negative.",
+  "higher_timeframe_rules": "UTC 4H Wilder ATR20, 3 impulse + 2 consolidation, max age 7 days by start. Past two UTC weeks 100 bins HLC3 x stored volume, 70% contiguous VA. Use completed data only.",
+  "entry_rules": "Keep both K10 geometries, same VA, stop>=10 filter costs at both times. Same 15 consecutive M1s, aligned bid change >= filter cost and adverse <= change/2. New masks at fill only. No fall-through, mark used only on fill, one open trade per symbol and mask. Sweep drawings excluded.",
+  "exit_rules": {
+    "full_exit": true,
+    "targets": [
+      "original swapped absolute TP/SL",
+      "rr1 keeps original SL, replaces TP with 1x initial stop distance"
+    ],
+    "timing": "72h or Friday 20 UTC, earlier deadline. Prioritize expiry then stop then TP at open, adverse stop gaps at open, favourable gap capped, intraminute ties to stop. No partial exits."
+  },
+  "periods": {
+    "training": "2017-01-01/2020-01-01",
+    "validation": "2020-01-01/2023-01-01",
+    "final_confirmation": "2023-01-01/2026-01-01",
+    "extra": "2026-01-01/2026-08-28",
+    "boundaries": "[start,end) by model UTC entry time, continuous state. Last data for exits <2026-08-31 to exclude GBPJPY factor-of-100 anomalies. Stage ranking only uses outcomes closed before the next stage."
+  },
+  "final_period_prior_exposure": "Prior K10 work used these years including the strict 75-minute reversal. Pipeline withholds results of this run only. No pristine out-of-sample claim.",
+  "candidate_budget": 1080,
+  "search_space": {
+    "exit": [
+      "native",
+      "rr1"
+    ],
+    "rr_pct": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        45
+      ],
+      [
+        0,
+        55
+      ],
+      [
+        0,
+        65
+      ],
+      [
+        0,
+        75
+      ],
+      [
+        0,
+        90
+      ],
+      [
+        30,
+        60
+      ],
+      [
+        35,
+        70
+      ],
+      [
+        40,
+        80
+      ],
+      [
+        50,
+        100
+      ]
+    ],
+    "description": "Inclusive original TP distance / SL distance at fill in %, 0 upper = unbounded. Stop in units of filter cost measured at fill. The rr1 branch still screens on the original geometry.",
+    "min_risk_cost": [
+      10,
+      20,
+      30
+    ],
+    "gates": {
+      "simple": [
+        "all",
+        "move2",
+        "move3",
+        "pull25",
+        "move2pull25"
+      ],
+      "location": [
+        "va25",
+        "va50",
+        "fresh24",
+        "fresh48",
+        "week1",
+        "risk2atr",
+        "risk3atr"
+      ],
+      "path": [
+        "steps",
+        "rev15",
+        "rev30",
+        "rev45",
+        "rev75",
+        "strict75"
+      ]
+    },
+    "definitions": "moveN aligned >= N filter costs, pull25 adverse <= move/4. vaN nearest N% to direction-facing VA edge. freshN at most N hours from 5th H4 close. week1 previous week. riskNatr SL distance >= N setup ATR. steps all 3 consecutive 5m open moves directed. revN three consecutive N-minute intervals ending just before fill with directed close minus open signs -++, each at least 80% M1 and both endpoints within first/last 5 minutes of the interval. strict75 identical pattern with all 225 minutes present.",
+    "fixed_controls": [
+      "native_0_0_10_all",
+      "rr1_0_0_10_all",
+      "native_0_45_10_all",
+      "native_0_55_10_all",
+      "native_0_65_10_all",
+      "native_0_75_10_all",
+      "native_35_70_10_all",
+      "native_0_0_10_strict75",
+      "native_0_0_10_rev75",
+      "native_0_0_30_move3"
+    ],
+    "selection": "Only FX8 normal. For each exit x gate family, from train n>=50 active>=5 keep top 4 by Wilson 95% lower bound and top 4 by mean R with rate>=60%, plus fixed controls. Validation uses this shortlist. From train and validation both n>=50 active>=5 select up to three per exit: near = minimum worst absolute distance to 70% among both PF>1 if possible, else among all. economic = highest worst mean R among both >=67%. broad = largest smaller n among both >=67% and both PF>1. Ties by candidate id ascending. Evaluate only these and fixed controls on final, extra, gold, transfer and stress. No expansion or retuning."
+  },
+  "cost_and_fill_model": "FX pip=.01 JPY else .0001. Normal spread/slip per side/carry per day=1/0.1/0.2 pips, stress=2/0.2/1. Gold unit .20 USD, spreads .376/.752 USD. Filter cost = spread+2*slip+3*carry. Net = side*(exit-entry)-2*slip-days*carry. No commission. Additional static +1 pip cost (gold .376) deducted on unchanged normal fills to isolate sensitivity.",
+  "position_sizing_and_currency": "One R = absolute stop distance + filter cost. Pool equal-R, no account or exchange-rate conversion. Win iff net R>0, include time exits. PF_R = positive sum/absolute negative sum. Max closed DD_R ordered by exit time, combine identical timestamps.",
+  "acceptance_gates": "Around 70% means 67-73% (above also noted). Separate research robustness requires n>=50, win>=67%, PF_R>=1.10, mean R>0, max DD<=15R and >=5/8 profitable in every main three-year period, stress n>=20 PF_R>=1 and same-fills +1pip PF_R>=1 each. Extra window reported regardless of n. No threshold relaxation. No live deployment.",
+  "cross_symbol_rule": "Primary attached FX8 pooled. Gold separate. Other nine FX pooled only after selection. Research robustness also requires positive transfer net R over 2017-25. Show per symbol, period, year, and 2026 separately.",
+  "code_identifier": {
+    "engine": "scripts/k10_morning.py",
+    "runner": "scripts/search_k10_morning.py",
+    "source": "scripts/tradingview/patrick_vp_jst_reverse_cost10_scanner.pine",
+    "attachment_sha256": "67b17e0ccf5fbf641430fd851a2e7f91d8ee695faeb1a7815aa3127e01eebec4",
+    "pine_lf_sha256": "974d114615997ca98b46804071cd4fd033d37faff001c4fd584673cd682dbf3e",
+    "runtime": "Freeze concrete code SHA256 and input hashes in run manifest, retain all decision tables."
+  },
+  "frozen_at": "2026-12-20 05:02:09 UTC",
+  "live_trading_authorized": false,
+  "transfer_fx": [
+    "AUDUSD",
+    "CHFJPY",
+    "EURCHF",
+    "EURGBP",
+    "EURHKD",
+    "GBPCHF",
+    "NZDUSD",
+    "USDCAD",
+    "USDCHF"
+  ]
+}
