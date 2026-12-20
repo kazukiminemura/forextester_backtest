@@ -1,5 +1,5 @@
 //@version=6
-strategy("COT 13W | Research", overlay=true, pyramiding=0, initial_capital=100000, currency=currency.USD, default_qty_type=strategy.fixed, default_qty_value=10000, commission_type=strategy.commission.cash_per_contract, commission_value=0.00002, max_labels_count=500, max_lines_count=500)
+strategy("COT 13W | Research", overlay=true, calc_on_every_tick=true, pyramiding=0, initial_capital=100000, currency=currency.USD, default_qty_type=strategy.fixed, default_qty_value=10000, commission_type=strategy.commission.cash_per_contract, commission_value=0.00002, max_labels_count=500, max_lines_count=500)
 import TradingView/LibraryCOT/6 as cot
 
 // Historical noncommercial net / open interest, averaged over JPY, CAD, CHF, AUD.
@@ -88,8 +88,30 @@ plot(tp, "TP", color.teal, 2, plot.style_linebr)
 plot(sl, "SL", color.red, 2, plot.style_linebr)
 if opened or (closed and strategy.closedtrades.entry_bar_index(strategy.closedtrades - 1) == bar_index)
     label.new(bar_index, entry, (qty > 0 ? "BUY " : "SELL ") + f_price(entry) + "\nTP " + f_price(tp) + "\nSL " + f_price(sl), style=qty > 0 ? label.style_label_up : label.style_label_down, color=qty > 0 ? color.teal : color.maroon, textcolor=color.white, size=size.small)
-var table info = table.new(position.bottom_right, 1, 3, bgcolor=color.rgb(22,35,51))
+
+// Display only. timenow advances when TradingView executes the script.
+fxHoliday(int t) =>
+    int md = month(t, "Asia/Tokyo") * 100 + dayofmonth(t, "Asia/Tokyo")
+    md == 1225 or md == 101
+
+remainingTime(int target, int clock) =>
+    int sec = math.max(0, int(math.ceil((target - clock) / 1000.0)))
+    int days = int(sec / 86400)
+    string prefix = days > 0 ? str.tostring(days) + "日 " : ""
+    prefix + str.tostring(int(sec / 3600) % 24, "00") + ":" + str.tostring(int(sec / 60) % 60, "00") + ":" + str.tostring(sec % 60, "00")
+
+nextCotCheck(int clock) =>
+    int target = FIRST + (int(math.floor((clock - FIRST) / WEEK)) + 1) * WEEK
+    while fxHoliday(target) or f_blocked(target)
+        target += WEEK
+    target
+
+var table info = table.new(position.bottom_right, 1, 5, bgcolor=color.rgb(22,35,51))
 if barstate.islast
     table.cell(info, 0, 0, "COT 13W  •  研究用", text_color=color.aqua)
-    table.cell(info, 0, 1, valid ? "金曜 17:00 JST  |  100 pips" : "EURUSD / GBPUSD 標準 15分・1時間推奨", text_color=color.white)
-    table.cell(info, 0, 2, valid ? state + "   Z " + str.tostring(lastZ, "#.###") : "対象外", text_color=color.white)
+    table.cell(info, 0, 1, valid ? "金曜 17:00 JST  |  100 pips" : "EURUSD / GBPUSD  •  金曜 17:00 JST", text_color=color.white)
+    table.cell(info, 0, 2, valid ? "前回 " + state + "   Z " + str.tostring(lastZ, "#.###") : "予定のみ表示（このチャートでは売買なし）", text_color=color.white)
+    int target = nextCotCheck(timenow)
+    string status = strategy.position_size != 0 ? "保有中 ｜ " : ""
+    table.cell(info, 0, 3, status + "次回判定 " + str.format_time(target, "MM/dd HH:mm", "Asia/Tokyo") + " JST", text_color=color.white)
+    table.cell(info, 0, 4, "あと " + remainingTime(target, timenow), text_color=color.aqua, text_size=size.large, tooltip="価格更新ごとに再計算。保有中・条件未達・欠測時は見送り。12/25と1/1は予定から除外。")

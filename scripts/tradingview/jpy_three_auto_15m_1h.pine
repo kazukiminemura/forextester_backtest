@@ -415,3 +415,35 @@ if showSweeps and barstate.isconfirmed and time <= untilTime
                 box.set_right(drawing.area, bar_index)
                 bool invalidated = drawing.bullish ? close < box.get_bottom(drawing.area) : close > box.get_top(drawing.area)
                 drawing.stopped := invalidated or age >= sweepBars
+
+// Display only. timenow advances when TradingView executes the script.
+fxHoliday(int t) =>
+    int md = month(t, "Asia/Tokyo") * 100 + dayofmonth(t, "Asia/Tokyo")
+    md == 1225 or md == 101
+
+remainingTime(int target, int clock) =>
+    int sec = math.max(0, int(math.ceil((target - clock) / 1000.0)))
+    int days = int(sec / 86400)
+    string prefix = days > 0 ? str.tostring(days) + "日 " : ""
+    prefix + str.tostring(int(sec / 3600) % 24, "00") + ":" + str.tostring(int(sec / 60) % 60, "00") + ":" + str.tostring(sec % 60, "00")
+
+nextJpyCheck(int clock, int previousWeek) =>
+    int target = na
+    string kind = ""
+    int start = anchor(clock)
+    for offset = 0 to 21
+        int candidate = start + offset * DAY
+        [isWeekday, regularDay, extraDay] = entryDays(candidate, previousWeek)
+        if candidate > clock and candidate <= untilTime and isWeekday and (regularDay or extraDay) and not fxHoliday(candidate)
+            target := candidate
+            kind := extraDay ? "金曜補足" : five(candidate) ? "五十日" : "前倒し"
+            break
+    [target, kind]
+
+var table countdown = table.new(position.bottom_left, 1, 3, bgcolor=color.rgb(22,35,51))
+if barstate.islast
+    [nextAt, reason] = nextJpyCheck(timenow, tradedWeek)
+    string holding = not na(active) or not na(ftExit) ? "保有中 ｜ " : ""
+    table.cell(countdown, 0, 0, "JPY 09:55 SELL  •  " + pair, text_color=color.aqua)
+    table.cell(countdown, 0, 1, na(nextAt) ? "履歴終了日までに候補なし" : holding + "次回判定 " + str.format_time(nextAt, "MM/dd HH:mm", TZ) + " JST ｜ " + reason, text_color=color.white)
+    table.cell(countdown, 0, 2, na(nextAt) ? "—" : "あと " + remainingTime(nextAt, timenow), text_color=color.aqua, text_size=size.large, tooltip="価格更新ごとに再計算。保有中・条件未達・欠測時は見送り。12/25と1/1は予定から除外。")
