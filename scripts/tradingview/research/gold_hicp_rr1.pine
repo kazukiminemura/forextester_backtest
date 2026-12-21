@@ -1,0 +1,255 @@
+//@version=6
+// Research reference only. Original candidate break|low10|none was REJECTED for insufficient support.
+// Price feed assumption: standard XAUUSD M5 chart is used as a Bid proxy.
+// Fixed spread below screens signals only. Tester fills and P&L omit Bid/Ask spread.
+// Entry timing, gaps, intrabar exit order and quotes differ from Forex Tester ticks.
+// Calendar source and limitations: agent_runs/personal_gold_hicp_pine_20261221/calendar/README.md.
+strategy("Gold HICP first pullback RR1 [RESEARCH]", overlay = true, behind_chart = false, pyramiding = 0,
+     calc_on_order_fills = true, calc_on_every_tick = false, process_orders_on_close = false,
+     initial_capital = 100000, default_qty_type = strategy.fixed, default_qty_value = 1,
+     margin_long = 1, margin_short = 1, max_lines_count = 500, max_labels_count = 500)
+
+float assumedSpread = input.float(0.40, "固定スプレッド（USD/oz・判定のみ）", minval = 0.0, step = 0.01)
+string sampleText = input.text_area("", "FT実測スプレッド（任意・空欄なら固定）", tooltip = "spread_input.txt 全文を貼り付け。対象外の発表は固定値。", display = display.none)
+bool useScheduled = input.bool(true, "2027年の予定も使用（変更に注意）")
+bool useManual = input.bool(false, "発表日時を1件追加")
+int manualRelease = input.time(timestamp("01 Jan 2028 10:00 +0000"), "追加日時（5分刻み）")
+bool showLevels = input.bool(true, "過去の Entry / TP / SL を価格付きで表示")
+int keepTrades = input.int(120, "価格表示を残す取引数", minval = 1, maxval = 150)
+
+// Public Eurostat event metadata only. UTC seconds, 144 confirmed dates through 2026-12-01.
+// 2027 dates are scheduled; 11:00 Europe/Luxembourg is an assumed usual release time.
+const string CALENDAR = "1420624800,1422612000,1425290400,1427792400,1430384400,1433235600,1435654800,1438333200,1441011600,1443603600,1446199200,1449050400,1451988000,1454061600,1456740000,1459414800,1461920400,1464685200,1467277200,1469782800,1472634000,1475226000,1477908000,1480500000,1483524000,1485856800,1488448800,1490950800,1493370000,1496221200,1498813200,1501491600,1504170000,1506675600,1509444000,1512036000,1515146400,1517392800,1519812000,1522832400,1525338000,1527757200,1530262800,1533027600,1535706000,1538125200,1540980000,1543572000,1546596000,1549015200,1551434400,1554109200,1556874000,1559638800,1561712400,1564563600,1567155600,1569920400,1572516000,1575021600,1578391200,1580464800,1583229600,1585645200,1588237200,1590742800,1593507600,1596186000,1598950800,1601629200,1604052000,1606816800,1610013600,1612346400,1614679200,1617181200,1619773200,1622538000,1625043600,1627635600,1630400400,1633078800,1635498000,1638266400,1641549600,1643796000,1646215200,1648803600,1651222800,1653987600,1656666000,1659085200,1661936400,1664528400,1667210400,1669802400,1672999200,1675245600,1677751200,1680253200,1683018000,1685610000,1688115600,1690794000,1693472400,1695978000,1698746400,1701338400,1704448800,1706781600,1709287200,1712134800,1714467600,1717146000,1719910800,1722416400,1725008400,1727773200,1730368800,1732874400,1736244000,1738576800,1740996000,1743498000,1746176400,1748941200,1751360400,1754038800,1756803600,1759309200,1761904800,1764669600,1767780000,1770199200,1772532000,1774947600,1777539600,1780390800,1782896400,1785488400,1788253200,1790931600,1793786400,1796119200,1799229600,1801562400,1803981600,1806570000,1809334800,1811840400,1814432400,1817283600,1819789200,1822381200,1825322400,1827655200"
+const int SCHEDULED_START = 1799229600000
+const int M5 = 300000
+var array<int> releases = array.new_int()
+var map<int, float> samples = map.new<int, float>()
+if barstate.isfirst
+    if str.length(sampleText) > 0
+        for row in str.split(str.trim(sampleText), ";")
+            array<string> cols = str.split(row, ",")
+            if array.size(cols) != 15
+                runtime.error("spread_input.txt の全文を入力してください")
+            int startMs = int(str.tonumber(array.first(cols))) * 1000
+            for i = 1 to 14
+                float value = str.tonumber(array.get(cols, i))
+                if na(startMs) or na(value)
+                    runtime.error("FT実測値の形式を確認してください")
+                if value >= 0
+                    map.put(samples, startMs + (i + 4) * M5, value / 1000.0)
+    if useManual and manualRelease % M5 != 0
+        runtime.error("追加日時は5分刻みで指定してください")
+    for token in str.split(CALENDAR, ",")
+        int stamp = int(str.tonumber(token)) * 1000
+        if useScheduled or stamp < SCHEDULED_START
+            array.push(releases, stamp)
+    if useManual and manualRelease % M5 == 0
+        array.push(releases, manualRelease)
+    array.sort(releases)
+
+bool validChart = timeframe.isminutes and timeframe.multiplier == 5 and chart.is_standard and (syminfo.ticker == "XAUUSD" or (syminfo.basecurrency == "XAU" and syminfo.currency == "USD"))
+f_price(float value) =>
+    na(value) ? "-" : str.tostring(value, format.mintick)
+f_time(int value) =>
+    na(value) ? "-" : str.format_time(value, "yyyy-MM-dd HH:mm", "Asia/Tokyo")
+
+varip int eventTime = na
+varip int nextBarTime = na
+varip int slot = 0
+varip float preBid = na
+varip float impulseHigh = na
+varip float impulseLow = na
+varip float eventStop = na
+varip int direction = 0
+varip int pullbackSlot = na
+varip bool eventDone = true
+varip string state = "HICP速報待ち"
+varip float screenSpread = assumedSpread
+varip bool fromFT = false
+varip float costRatio = na
+varip float pendingStop = na
+varip int pendingTime = na
+varip float activeStop = na
+varip float activeEntry = na
+varip float activeTP = na
+varip int seenClosed = 0
+varip int processedBar = na
+varip int gapExceptions = 0
+varip float plannedEntry = na
+varip float plannedTP = na
+var array<line> levelLines = array.new<line>()
+var array<label> levelLabels = array.new<label>()
+var int drawnOpen = na
+var int drawnClosed = 0
+var string lastLevels = "- / - / -"
+
+// Fill callbacks use fill price only. They never read this bar's OHLC for a new signal.
+bool entryCallback = strategy.position_size != 0 and na(activeEntry)
+bool exitCallback = strategy.closedtrades > seenClosed
+if entryCallback
+    activeEntry := strategy.position_avg_price
+    activeStop := pendingStop
+    activeTP := math.round_to_mintick(2.0 * activeEntry - activeStop)
+    int filledDirection = strategy.position_size > 0 ? 1 : -1
+    bool invalidFill = na(pendingTime) or time != pendingTime or filledDirection * (activeEntry - activeStop) <= 0
+    if invalidFill
+        gapExceptions += 1
+        state := "約定時の例外・即時決済"
+        strategy.close_all(comment = "Gap exception", immediately = true)
+    else
+        state := filledDirection == 1 ? "買い保有中" : "売り保有中"
+if strategy.position_size > 0 and not na(activeEntry) and activeEntry > activeStop
+    strategy.exit("BUY RR1", from_entry = "BUY", stop = activeStop, limit = activeTP)
+if strategy.position_size < 0 and not na(activeEntry) and activeEntry < activeStop
+    strategy.exit("SELL RR1", from_entry = "SELL", stop = activeStop, limit = activeTP)
+
+// Draw at confirmed normal calculations, so fill callbacks cannot expose future OHLC.
+// Completed trades that open and close in one bar retain levels through the closed-trade branch.
+bool normalClose = barstate.isconfirmed and not entryCallback and not exitCallback and (na(processedBar) or processedBar != bar_index)
+if normalClose
+    processedBar := bar_index
+    if showLevels and strategy.position_size != 0 and (na(drawnOpen) or drawnOpen != strategy.opentrades.entry_time(0))
+        int opened = strategy.opentrades.entry_time(0)
+        for k = 0 to 2
+            float price = k == 0 ? activeEntry : k == 1 ? activeTP : activeStop
+            string name = k == 0 ? "Entry " : k == 1 ? "TP " : "SL "
+            color shade = k == 0 ? color.yellow : k == 1 ? color.lime : color.red
+            array.push(levelLines, line.new(opened, price, time_close, price, xloc = xloc.bar_time, color = shade))
+            array.push(levelLabels, label.new(opened, price, name + f_price(price), xloc = xloc.bar_time, style = label.style_label_right, color = k == 2 ? color.rgb(170, 30, 45) : shade, textcolor = k == 2 ? color.white : color.black, size = size.normal))
+        drawnOpen := opened
+    if showLevels and strategy.position_size != 0 and array.size(levelLines) >= 3
+        for k = array.size(levelLines) - 3 to array.size(levelLines) - 1
+            line.set_x2(array.get(levelLines, k), time_close)
+    if strategy.closedtrades > drawnClosed
+        int ix = strategy.closedtrades - 1
+        int opened = strategy.closedtrades.entry_time(ix)
+        int finished = strategy.closedtrades.exit_time(ix)
+        if showLevels and (na(drawnOpen) or drawnOpen != opened)
+            float entryPrice = strategy.closedtrades.entry_price(ix)
+            for k = 0 to 2
+                float price = k == 0 ? entryPrice : k == 1 ? activeTP : activeStop
+                string name = k == 0 ? "Entry " : k == 1 ? "TP " : "SL "
+                color shade = k == 0 ? color.yellow : k == 1 ? color.lime : color.red
+                array.push(levelLines, line.new(opened, price, math.max(finished, opened + M5), price, xloc = xloc.bar_time, color = shade))
+                array.push(levelLabels, label.new(opened, price, name + f_price(price), xloc = xloc.bar_time, style = label.style_label_right, color = k == 2 ? color.rgb(170, 30, 45) : shade, textcolor = k == 2 ? color.white : color.black, size = size.normal))
+        else if showLevels and array.size(levelLines) >= 3
+            for k = array.size(levelLines) - 3 to array.size(levelLines) - 1
+                line.set_x2(array.get(levelLines, k), math.max(finished, opened + M5))
+        drawnClosed := strategy.closedtrades
+        lastLevels := strategy.closedtrades.exit_comment(ix) == "Gap exception" ? "約定例外" : f_price(activeEntry) + " / " + f_price(activeTP) + " / " + f_price(activeStop)
+        activeEntry := na
+        activeStop := na
+        activeTP := na
+        pendingStop := na
+        pendingTime := na
+    while array.size(levelLines) > keepTrades * 3
+        line.delete(array.shift(levelLines))
+        label.delete(array.shift(levelLabels))
+
+    if validChart
+        bool isRelease = array.binary_search(releases, time) >= 0
+        if isRelease
+            eventTime := time
+            nextBarTime := time
+            slot := 0
+            preBid := close[1]
+            impulseHigh := high
+            impulseLow := low
+            direction := 0
+            pullbackSlot := na
+            screenSpread := assumedSpread
+            fromFT := false
+            costRatio := na
+            eventDone := na(time[1]) or time[1] != time - M5 or strategy.position_size != 0
+            state := eventDone ? "直前足なし・保有中" : "初動15分を計測中"
+        if not eventDone and not na(eventTime)
+            if time != nextBarTime
+                eventDone := true
+                state := "足の欠損で見送り"
+            else
+                slot += 1
+                nextBarTime := time + M5
+                if slot <= 3
+                    impulseHigh := math.max(impulseHigh, high)
+                    impulseLow := math.min(impulseLow, low)
+                    if slot == 3
+                        direction := close > preBid ? 1 : close < preBid ? -1 : 0
+                        eventStop := direction == 1 ? impulseLow : impulseHigh
+                        eventDone := direction == 0
+                        state := eventDone ? "初動横ばい" : "初押し・初戻り待ち"
+                else if slot <= 18
+                    bool stopTouched = direction == 1 ? low <= eventStop : high >= eventStop
+                    if stopTouched
+                        eventDone := true
+                        state := "SL到達で見送り"
+                    else if na(pullbackSlot)
+                        if direction * (close - close[1]) < 0
+                            pullbackSlot := slot
+                            state := "初押し・初戻り後の確認中"
+                    else
+                        float previousEdge = direction == 1 ? high[1] : low[1]
+                        bool confirmed = direction * (close - previousEdge) > 0 and direction * (close - preBid) > 0
+                        if confirmed
+                            eventDone := true
+                            fromFT := map.contains(samples, time_close)
+                            screenSpread := fromFT ? map.get(samples, time_close) : assumedSpread
+                            float plan = direction == 1 ? close + screenSpread - eventStop : eventStop - close
+                            costRatio := plan > 0 ? screenSpread / plan : na
+                            int jstHour = hour(time_close, "Asia/Tokyo")
+                            bool inHours = jstHour >= 16 and jstHour < 20
+                            if not inHours
+                                state := "日本時間16〜20時の対象外"
+                            else if na(costRatio) or costRatio > 0.10
+                                state := "コスト比率10%超で見送り"
+                            else if strategy.position_size != 0
+                                state := "保有中のため見送り"
+                            else
+                                pendingStop := eventStop
+                                pendingTime := time_close
+                                plannedEntry := close
+                                plannedTP := math.round_to_mintick(2.0 * close - eventStop)
+                                strategy.entry(direction == 1 ? "BUY" : "SELL", direction == 1 ? strategy.long : strategy.short)
+                                state := direction == 1 ? "次足で買い予定" : "次足で売り予定"
+                        else if slot - pullbackSlot >= 3
+                            eventDone := true
+                            state := "3本以内に確認できず"
+                if slot >= 18 and not eventDone
+                    eventDone := true
+                    state := "発表後90分で終了"
+
+if exitCallback
+    seenClosed := strategy.closedtrades
+    if state != "約定時の例外・即時決済"
+        state := "決済済み"
+
+plot(strategy.position_size != 0 ? activeEntry : na, "Active Entry", color.yellow, style = plot.style_linebr)
+plot(strategy.position_size != 0 ? activeTP : na, "Active TP", color.lime, style = plot.style_linebr)
+plot(strategy.position_size != 0 ? activeStop : na, "Active SL", color.red, style = plot.style_linebr)
+plot(costRatio * 100, "Assumed spread / planned R (%)", display = display.data_window)
+
+var table info = table.new(position.middle_right, 2, 9, bgcolor = color.rgb(24, 34, 50), border_width = 1)
+if barstate.islastconfirmedhistory or barstate.islast
+    int nextRelease = na
+    for release in releases
+        if release >= time_close and na(nextRelease)
+            nextRelease := release
+    string notice = validChart ? "検証用・未採用" : "XAUUSDの通常5分足専用"
+    table.cell(info, 0, 0, "Gold HICP RR1", text_color = color.yellow)
+    table.cell(info, 1, 0, notice, text_color = color.yellow)
+    table.cell(info, 0, 1, "状態", text_color = color.white)
+    table.cell(info, 1, 1, state, text_color = color.white)
+    table.cell(info, 0, 2, "前回（日本）", text_color = color.white)
+    table.cell(info, 1, 2, f_time(eventTime), text_color = color.white)
+    table.cell(info, 0, 3, "次回（日本）", text_color = color.white)
+    table.cell(info, 1, 3, f_time(nextRelease) + (not na(nextRelease) and nextRelease >= SCHEDULED_START ? " 予定" : ""), text_color = color.white)
+    table.cell(info, 0, 4, "判定コスト", text_color = color.white)
+    table.cell(info, 1, 4, (fromFT ? "FT $" : "固定 $") + str.tostring(screenSpread) + " / " + (na(costRatio) ? "-" : str.tostring(costRatio * 100, "#.##") + "%"), text_color = color.white)
+    table.cell(info, 0, 5, na(activeEntry) and na(pendingTime) ? "直近 Entry / TP / SL" : "Entry / TP / SL", text_color = color.white)
+    bool pending = strategy.position_size == 0 and not na(pendingTime) and na(activeEntry)
+    table.cell(info, 1, 5, pending ? "概算 " + f_price(plannedEntry) + " / " + f_price(plannedTP) + " / " + f_price(pendingStop) : na(activeEntry) ? lastLevels : f_price(activeEntry) + " / " + f_price(activeTP) + " / " + f_price(activeStop), text_color = color.white)
+    table.cell(info, 0, 6, "テスター損益", text_color = color.orange)
+    table.cell(info, 1, 6, "スプレッド未反映", text_color = color.orange)
+    table.cell(info, 0, 7, "約定例外数", text_color = color.white)
+    table.cell(info, 1, 7, str.tostring(gapExceptions), text_color = color.white)
+    table.cell(info, 0, 8, "発表日", text_color = color.white)
+    table.cell(info, 1, 8, useScheduled ? "2015〜26実績・27予定" : "2015〜26実績", text_color = color.white)

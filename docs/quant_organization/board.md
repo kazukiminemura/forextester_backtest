@@ -1,3 +1,5 @@
+2026-12-21 [Gold HICP RR1 Pine](experiments/personal_gold_hicp_20261221/pine.md) 研究用・未採用。OANDA XAUUSD 5分足でチャート更新、1取引の価格表示を確認。
+
 2026-12-20 [Patrick K10 RR65の研究用Pine](experiments/patrick_k10_70_20261220/pine_rr65.md) TV_VERIFIED。TradingViewのOANDAドル円15分足でコンパイル・保存し、10月7日08時15分の買い矢印、Entry・TP・SLと過去の仮想約定一覧の一致を確認。18銘柄・費用2条件のローカル再生は延べ2,030件がPython台帳と一致。実運用は未採用。
 
 2026-12-20 [Patrick K10 朝の勝率約70%](experiments/patrick_k10_70_20261220/report.md) AUDITED_REJECTED。FX8ペアの2017〜2025年、利確幅が損切り幅の65%以下で669件・勝率71.00%・PF 1.015。同じ取引に1 pip上乗せでPF 0.964。学習1,080条件、検証48条件、最終11条件、採用0件。[独立検証](experiments/patrick_k10_70_20261220/validation.md) ・ [監査](experiments/patrick_k10_70_20261220/audit.md)
